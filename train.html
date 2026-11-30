@@ -30,7 +30,7 @@
     background:linear-gradient(90deg,#fff,#bcd0ff 60%,#f5c451);
     -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.25}
   .sub{color:var(--dim);font-size:13px;margin-top:2px}
-  .ghost{background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);color:#cfe0ff;
+  .ghost{font-family:inherit;cursor:pointer;background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);color:#cfe0ff;
     padding:9px 14px;border-radius:12px;font-size:14px;font-weight:600;transition:.15s;white-space:nowrap}
   .ghost:hover{background:rgba(91,140,255,.22)}
 
@@ -77,7 +77,10 @@
 <div class="wrap">
   <div class="top">
     <div><div class="logo">قطار مصغر</div><div class="sub">لعبة قطار صغيرة — العب على الكمبيوتر</div></div>
-    <a class="ghost" href="index.html">💰 من صفر للمليار</a>
+    <div style="display:flex;gap:10px">
+      <button class="ghost" id="fsBtn" title="تكبير الشاشة">⛶ تكبير</button>
+      <a class="ghost" href="index.html">💰 من صفر للمليار</a>
+    </div>
   </div>
 
   <div class="hud">
@@ -720,6 +723,21 @@ function boot(){
     }
   },250);
 }
+
+var fsBtn=document.getElementById('fsBtn');
+fsBtn.addEventListener('click',function(){
+  if(!document.fullscreenElement){
+    var el=document.documentElement;
+    if(el.requestFullscreen) el.requestFullscreen();
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } else {
+    if(document.exitFullscreen) document.exitFullscreen();
+    else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+});
+document.addEventListener('fullscreenchange',function(){
+  fsBtn.textContent=document.fullscreenElement?'⤡ تكبير':'⛶ تكبير';
+});
 
 window.addEventListener('resize',function(){ resize(); });
 window.addEventListener('beforeunload',save);

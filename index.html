@@ -37,7 +37,7 @@
     -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.25}
   .sub{color:var(--dim);font-size:13px;margin-top:2px}
   .top-actions{display:flex;gap:10px;align-items:center}
-  .ghost{background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);color:#cfe0ff;
+  .ghost{font-family:inherit;cursor:pointer;background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);color:#cfe0ff;
     padding:9px 14px;border-radius:12px;font-size:14px;font-weight:600;transition:.15s}
   .ghost:hover{background:rgba(91,140,255,.22)}
   .icon{background:var(--panel);border:1px solid var(--line);color:var(--txt);
@@ -341,6 +341,7 @@ function render(){
   html+='<div class="top">'
     +'<div><div class="logo">من صفر للمليار</div><div class="sub">لعبة استثمار — العب على الكمبيوتر</div></div>'
     +'<div class="top-actions">'
+    +'<button class="ghost" data-act="fs" title="تكبير الشاشة">⛶ تكبير</button>'
     +'<a class="ghost" href="arena.html">🎯 ساحة بتلعب لوحدها</a>'
     +'<a class="ghost" href="train.html">🚂 قطار مصغر</a>'
     +'<button class="icon" data-act="sound" title="الصوت">'+(S.sound?'🔊':'🔇')+'</button>'
@@ -504,10 +505,22 @@ function reset(){
   var sound=S.sound; S=fresh(); S.sound=sound; save(); render();
 }
 
+function toggleFs(){
+  if(!document.fullscreenElement){
+    var el=document.documentElement;
+    if(el.requestFullscreen) el.requestFullscreen();
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } else {
+    if(document.exitFullscreen) document.exitFullscreen();
+    else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+}
+
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');
   if(!el) return;
   var act=el.getAttribute('data-act');
+  if(act==='fs'){ toggleFs(); return; }
   if(act==='sound'){ S.sound=!S.sound; render(); return; }
   if(act==='tab'){ tab=el.getAttribute('data-tab'); render(); return; }
   if(act==='work'){ work(e); return; }
