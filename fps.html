@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ساحة المعركة — لعبة تصويب</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#05070d;
+    font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;color:#eaf1ff}
+  #game{position:fixed;inset:0}
+  canvas{display:block}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+  #hud.on{opacity:1}
+  .cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+  .cross:before,.cross:after{content:'';position:absolute;background:rgba(235,245,255,.92);box-shadow:0 0 4px #000}
+  .cross:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%)}
+  .cross:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%)}
+  .cross.hit:before,.cross.hit:after{background:#ff5a5a}
+  #hitmark{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+  #hitmark span{position:absolute;background:#ff5a5a}
+  #hitmark span:nth-child(1){left:0;top:14px;width:9px;height:2px}
+  #hitmark span:nth-child(2){right:0;top:14px;width:9px;height:2px}
+  #hitmark span:nth-child(3){top:0;left:14px;height:9px;width:2px}
+  #hitmark span:nth-child(4){bottom:0;left:14px;height:9px;width:2px}
+  #hitmark.on{opacity:1}
+
+  .panel{position:absolute;background:rgba(9,15,28,.62);border:1px solid rgba(120,160,255,.22);
+    border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px)}
+  #hp{right:22px;bottom:22px;min-width:220px}
+  #hp .bar{height:10px;border-radius:99px;background:#101a2c;overflow:hidden;margin-top:6px;border:1px solid #1e2c46}
+  #hp .bar>span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3ddc97,#8ef2c0);transition:width .12s}
+  #hp.low .bar>span{background:linear-gradient(90deg,#ff5a5a,#ff9f43)}
+  #hp .num{font-weight:800;font-size:20px}
+  #hp .lbl{font-size:11px;color:#93a7c9}
+
+  #ammo{left:22px;bottom:22px;text-align:left;min-width:170px}
+  #ammo .n{font-weight:800;font-size:26px;letter-spacing:-1px}
+  #ammo .n small{font-size:14px;color:#93a7c9;font-weight:600}
+  #ammo .lbl{font-size:11px;color:#93a7c9}
+  #ammo.reload .n{color:#ffcf5c}
+
+  #score{left:50%;top:18px;transform:translateX(-50%);display:flex;gap:18px;align-items:center}
+  #score .s{font-weight:800;font-size:19px}
+  #score .k{color:#3ddc97}
+  #score .d{color:#ff7a7a}
+  #score .t{font-size:11px;color:#93a7c9;display:block;text-align:center}
+
+  #feed{position:absolute;right:22px;top:18px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  #feed div{background:rgba(9,15,28,.7);border:1px solid rgba(120,160,255,.2);border-radius:10px;
+    padding:6px 12px;font-size:12.5px;animation:fade 3s forwards}
+  @keyframes fade{0%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+
+  #dmg{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 20px rgba(255,40,40,.75);opacity:0;transition:opacity .18s}
+
+  /* ---------- overlays ---------- */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(900px 500px at 50% 0%, rgba(60,100,220,.25), transparent 60%), rgba(4,7,14,.9);
+    z-index:20;padding:24px}
+  .screen.hide{display:none}
+  .box{max-width:640px;text-align:center}
+  .title{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.15;
+    background:linear-gradient(90deg,#fff,#a9c4ff 55%,#f5c451);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:#9db0d0;margin:8px 0 22px;font-size:14.5px;line-height:1.8}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 24px;max-width:460px;text-align:right}
+  .keys div{background:rgba(20,30,50,.75);border:1px solid #22304a;border-radius:10px;padding:9px 12px;font-size:13px}
+  .keys b{color:#ffd166;font-family:monospace}
+  .btn{display:inline-block;background:linear-gradient(135deg,#3f7dff,#7aa2ff);color:#fff;border:0;
+    padding:14px 40px;border-radius:14px;font-size:17px;font-weight:800;cursor:pointer;
+    box-shadow:0 16px 34px -18px #3f7dff;font-family:inherit;transition:.15s}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent;border:1px solid #2b3c5e;color:#cfe0ff;box-shadow:none;font-size:14px;padding:11px 22px}
+  .note{color:#6f81a3;font-size:12px;margin-top:16px}
+  .big{font-size:54px;font-weight:800;margin-bottom:6px}
+  .win{color:#3ddc97}.lose{color:#ff7a7a}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div class="cross" id="cross"></div>
+  <div id="hitmark"><span></span><span></span><span></span><span></span></div>
+
+  <div class="panel" id="score">
+    <div><span class="s k" id="kills">0</span><span class="t">قتلاتك</span></div>
+    <div><span class="s d" id="deaths">0</span><span class="t">موتك</span></div>
+    <div><span class="s" id="target">20</span><span class="t">للفوز</span></div>
+  </div>
+
+  <div class="panel" id="hp">
+    <div class="lbl">الصحة</div>
+    <div class="num" id="hpNum">100</div>
+    <div class="bar"><span id="hpBar"></span></div>
+  </div>
+
+  <div class="panel" id="ammo">
+    <div class="lbl">الذخيرة</div>
+    <div class="n" id="ammoNum">30 <small>/ 90</small></div>
+  </div>
+
+  <div id="feed"></div>
+</div>
+<div id="dmg"></div>
+
+<div class="screen" id="startScreen">
+  <div class="box">
+    <div class="title">ساحة المعركة</div>
+    <p class="sub">لعبة تصويب من منظور الشخص الأول. اتحرك في الساحة، غطّي ورا الحواجز، وخلّي البوتات تخلص قبل ما يخلصوك.<br>أول واحد يوصل ٢٠ قتلة يكسب.</p>
+    <div class="keys">
+      <div><b>W A S D</b> حركة</div>
+      <div><b>الماوس</b> تصويب</div>
+      <div><b>كليك شمال</b> إطلاق</div>
+      <div><b>R</b> تعبئة</div>
+      <div><b>Shift</b> جري</div>
+      <div><b>مسافة</b> نطة</div>
+    </div>
+    <button class="btn" id="startBtn">ابدأ اللعب</button>
+    <p class="note">محتاجة كيبورد وماوس. دوس على الشاشة تقفل الماوس جوه اللعبة، وEsc بتخرج منه.</p>
+  </div>
+</div>
+
+<div class="screen hide" id="endScreen">
+  <div class="box">
+    <div class="big" id="endIcon">🏆</div>
+    <div class="title" id="endTitle">كسبت</div>
+    <p class="sub" id="endSub">—</p>
+    <button class="btn" id="againBtn">العب تاني</button>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ================= إعدادات ================= */
+var ARENA=34;             /* نصف عرض الساحة */
+var TARGET=20;            /* قتلات الفوز */
+var BOT_COUNT=4;
+var PLAYER_SPEED=7.2, SPRINT=1.45, JUMP=5.4, GRAVITY=16;
+var FIRE_RATE=0.095, RELOAD_TIME=1.6, MAG=30, RESERVE_MAX=180, DMG=34;
+
+/* ================= الساحة ================= */
+var WALLS=[
+  /* الحواف */
+  {x:0,z:-ARENA,w:ARENA*2,d:3,h:7},
+  {x:0,z:ARENA,w:ARENA*2,d:3,h:7},
+  {x:-ARENA,z:0,w:3,d:ARENA*2,h:7},
+  {x:ARENA,z:0,w:3,d:ARENA*2,h:7},
+  /* حواجز داخلية */
+  {x:0,z:-12,w:16,d:2.2,h:4.2},
+  {x:-16,z:4,w:2.2,d:16,h:4.2},
+  {x:16,z:4,w:2.2,d:16,h:4.2},
+  {x:0,z:18,w:14,d:2.2,h:3.4},
+  {x:-24,z:-20,w:6,d:6,h:3},
+  {x:24,z:-20,w:6,d:6,h:3},
+  {x:-24,z:22,w:7,d:2.2,h:2.6},
+  {x:24,z:22,w:7,d:2.2,h:2.6},
+  {x:0,z:0,w:4,d:4,h:3.2},
+  {x:-9,z:10,w:2.2,d:6,h:2.6},
+  {x:9,z:10,w:2.2,d:6,h:2.6}
+];
+var SPAWNS=[
+  [0,26],[-26,0],[26,0],[0,-26],[-20,-14],[20,-14],[-18,16],[18,16],[-28,28],[28,28]
+];
+
+/* ================= الحالة ================= */
+var scene,camera,renderer,clock;
+var yaw=Math.PI, pitch=0;
+var player={pos:new THREE.Vector3(0,1.7,26), vy:0, onGround:true, hp:100, alive:true,
+            mag:MAG, reserve:RESERVE_MAX, reloading:0, fireCd:0, lastHit:0, respawnAt:0};
+var keys={};
+var bots=[], botMeshes=[], wallMeshes=[];
+var kills=0, deaths=0, running=false, over=false;
+var tracers=[], spawnProtect=0;
+
+var hud={root:document.getElementById('hud'),hpNum:document.getElementById('hpNum'),
+  hpBar:document.getElementById('hpBar'),hpBox:document.getElementById('hp'),
+  ammoNum:document.getElementById('ammoNum'),ammoBox:document.getElementById('ammo'),
+  kills:document.getElementById('kills'),deaths:document.getElementById('deaths'),
+  cross:document.getElementById('cross'),hit:document.getElementById('hitmark'),
+  feed:document.getElementById('feed'),dmg:document.getElementById('dmg')};
+
+/* ================= صوت ================= */
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function noiseShot(vol,low){
+  var c=ac(); if(!c) return;
+  var len=Math.floor(c.sampleRate*0.12);
+  var buf=c.createBuffer(1,len,c.sampleRate);
+  var d=buf.getChannelData(0);
+  for(var i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5); }
+  var src=c.createBufferSource(); src.buffer=buf;
+  var f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=low||2200;
+  var g=c.createGain(); g.gain.value=vol||0.25; g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.14);
+  src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+}
+function tone(freq,dur,vol,type){
+  var c=ac(); if(!c) return;
+  var o=c.createOscillator(), g=c.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  g.gain.value=vol||0.08; g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+(dur||0.15));
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+(dur||0.15));
+}
+
+/* ================= بناء المشهد ================= */
+function gridTexture(){
+  var c=document.createElement('canvas'); c.width=c.height=256;
+  var g=c.getContext('2d');
+  g.fillStyle='#141d31'; g.fillRect(0,0,256,256);
+  g.strokeStyle='#1e2b47'; g.lineWidth=2;
+  for(var i=0;i<=256;i+=32){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke();
+    g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke(); }
+  g.strokeStyle='#243555'; g.lineWidth=1;
+  for(var j=0;j<=256;j+=8){ g.beginPath(); g.moveTo(j,0); g.lineTo(j,256); g.stroke(); }
+  var t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(12,12);
+  return t;
+}
+
+function buildWorld(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x080d18);
+  scene.fog=new THREE.Fog(0x080d18,40,110);
+
+  var hemi=new THREE.HemisphereLight(0x9fc0ff,0x0b1020,1.0);
+  scene.add(hemi);
+  var dir=new THREE.DirectionalLight(0xffffff,0.85);
+  dir.position.set(30,50,20); scene.add(dir);
+  var pt=new THREE.PointLight(0x66aaff,0.9,90);
+  pt.position.set(0,18,0); scene.add(pt);
+
+  /* الأرض */
+  var floor=new THREE.Mesh(new THREE.PlaneGeometry(ARENA*2,ARENA*2),
+    new THREE.MeshLambertMaterial({map:gridTexture()}));
+  floor.rotation.x=-Math.PI/2; scene.add(floor);
+
+  /* الحواجز */
+  var mat=new THREE.MeshLambertMaterial({color:0x2c3a5c});
+  var mat2=new THREE.MeshLambertMaterial({color:0x38476b});
+  var edgeMat=new THREE.MeshBasicMaterial({color:0x5b8cff});
+  for(var i=0;i<WALLS.length;i++){
+    var w=WALLS[i];
+    var geo=new THREE.BoxGeometry(w.w,w.h,w.d);
+    var m=new THREE.Mesh(geo,(i%2?mat:mat2));
+    m.position.set(w.x,w.h/2,w.z);
+    scene.add(m);
+    wallMeshes.push(m);
+    /* شريط نيون على الحرف */
+    var strip=new THREE.Mesh(new THREE.BoxGeometry(w.w+0.05,0.09,w.d+0.05),edgeMat);
+    strip.position.set(w.x,w.h+0.05,w.z);
+    scene.add(strip);
+  }
+
+  /* أعمدة إضاءة في الأركان */
+  for(var k=0;k<4;k++){
+    var ang=k*Math.PI/2+Math.PI/4;
+    var px=Math.cos(ang)*(ARENA-6), pz=Math.sin(ang)*(ARENA-6);
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,9,8),
+      new THREE.MeshLambertMaterial({color:0x1b2540}));
+    pole.position.set(px,4.5,pz); scene.add(pole);
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,10),
+      new THREE.MeshBasicMaterial({color:0x8fc4ff}));
+    lamp.position.set(px,9,pz); scene.add(lamp);
+    var pl=new THREE.PointLight(0x88bbff,0.6,45); pl.position.set(px,9,pz); scene.add(pl);
+  }
+
+  camera=new THREE.PerspectiveCamera(76,window.innerWidth/window.innerHeight,0.08,220);
+  scene.add(camera);
+}
+
+/* ================= البوتات ================= */
+function makeBotMesh(color){
+  var g=new THREE.Group();
+  var bodyMat=new THREE.MeshLambertMaterial({color:color});
+  var darkMat=new THREE.MeshLambertMaterial({color:0x1c2438});
+  var body=new THREE.Mesh(new THREE.BoxGeometry(0.72,1.05,0.44),bodyMat);
+  body.position.y=1.15; g.add(body);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.23,14,12),
+    new THREE.MeshLambertMaterial({color:0xd9b89a}));
+  head.position.y=1.87; g.add(head);
+  var helm=new THREE.Mesh(new THREE.SphereGeometry(0.245,14,12,0,Math.PI*2,0,Math.PI*0.55),
+    new THREE.MeshLambertMaterial({color:color}));
+  helm.position.y=1.9; g.add(helm);
+  var legL=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.62,0.3),darkMat);
+  legL.position.set(-0.19,0.31,0); g.add(legL);
+  var legR=legL.clone(); legR.position.x=0.19; g.add(legR);
+  var armL=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.62,0.24),bodyMat);
+  armL.position.set(-0.45,1.15,0); g.add(armL);
+  var armR=armL.clone(); armR.position.x=0.45; g.add(armR);
+  var gun=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.62),darkMat);
+  gun.position.set(0.3,1.28,-0.36); g.add(gun);
+  g.userData.legs=[legL,legR];
+  g.userData.parts=[body,head,helm,legL,legR,armL,armR,gun];
+  return g;
+}
+
+var BOT_COLORS=[0xd94b4b,0x4b9bd9,0xc98a2e,0x8e5cd9,0x2fa87a];
+
+function spawnBot(b,first){
+  var p=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];
+  if(!first){
+    var tries=0;
+    while(tries<12){
+      var dx=p[0]-player.pos.x, dz=p[1]-player.pos.z;
+      if(dx*dx+dz*dz>400) break;
+      p=SPAWNS[Math.floor(Math.random()*SPAWNS.length)]; tries++;
+    }
+  }
+  b.mesh.position.set(p[0],0,p[1]);
+  b.hp=100; b.alive=true; b.fireCd=1+Math.random();
+  b.strafe=Math.random()<0.5?1:-1; b.strafeT=0;
+  b.mesh.rotation.y=Math.random()*Math.PI*2;
+  b.mesh.visible=true;
+  b.mesh.scale.set(1,1,1);
+}
+
+function makeBots(){
+  for(var i=0;i<BOT_COUNT;i++){
+    var mesh=makeBotMesh(BOT_COLORS[i%BOT_COLORS.length]);
+    scene.add(mesh);
+    var b={mesh:mesh,hp:100,alive:true,fireCd:1,strafe:1,strafeT:0,speed:3.1+Math.random()*0.9,
+           name:'بوت '+(i+1)};
+    bots.push(b); botMeshes.push(mesh);
+    spawnBot(b,true);
+  }
+}
+
+/* ================= تصادم ================= */
+function blocked(x,z,radius){
+  for(var i=0;i<WALLS.length;i++){
+    var w=WALLS[i];
+    if(x> w.x-w.w/2-radius && x< w.x+w.w/2+radius &&
+       z> w.z-w.d/2-radius && z< w.z+w.d/2+radius) return true;
+  }
+  if(Math.abs(x)>ARENA-2.2 || Math.abs(z)>ARENA-2.2) return true;
+  return false;
+}
+
+/* ================= إطلاق النار ================= */
+var raycaster=new THREE.Raycaster();
+
+function fire(){
+  if(!player.alive||player.reloading>0||player.fireCd>0) return;
+  if(player.mag<=0){ startReload(); return; }
+  player.mag--; player.fireCd=FIRE_RATE;
+  noiseShot(0.22,2600);
+  pitch=Math.min(0.9,pitch+0.012);
+
+  var origin=camera.getWorldPosition(new THREE.Vector3());
+  var dir=new THREE.Vector3(); camera.getWorldDirection(dir);
+  dir.x+=(Math.random()-0.5)*0.012; dir.y+=(Math.random()-0.5)*0.012; dir.normalize();
+
+  raycaster.set(origin,dir);
+  raycaster.far=200;
+  var targets=botMeshes.concat(wallMeshes);
+  var hits=raycaster.intersectObjects(targets,true);
+
+  var end=origin.clone().add(dir.clone().multiplyScalar(120));
+  if(hits.length){
+    var h=hits[0];
+    end=h.point.clone();
+    var obj=h.object;
+    while(obj && !obj.userData.legs && obj.parent) obj=obj.parent;
+    if(obj && obj.userData.legs){
+      var bot=null;
+      for(var i=0;i<bots.length;i++){ if(bots[i].mesh===obj) bot=bots[i]; }
+      if(bot&&bot.alive){
+        bot.hp-=DMG;
+        flashBot(bot);
+        hud.hit.classList.add('on');
+        setTimeout(function(){ hud.hit.classList.remove('on'); },110);
+        tone(880,0.06,0.06,'square');
+        if(bot.hp<=0) killBot(bot);
+      }
+    } else {
+      /* أثر على الحيطة */
+      puff(h.point);
+    }
+  }
+  tracer(origin.clone().add(dir.clone().multiplyScalar(0.9)),end,0xbfe0ff);
+  updateAmmo();
+}
+
+function tracer(a,b,color){
+  var geo=new THREE.BufferGeometry().setFromPoints([a,b]);
+  var mat=new THREE.LineBasicMaterial({color:color,transparent:true,opacity:0.85});
+  var line=new THREE.Line(geo,mat);
+  scene.add(line);
+  tracers.push({line:line,life:0.09});
+}
+
+var puffs=[];
+function puff(p){
+  var m=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,6),
+    new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.9}));
+  m.position.copy(p); scene.add(m); puffs.push({m:m,life:0.35});
+}
+
+function flashBot(b){
+  var parts=b.mesh.userData.parts;
+  for(var i=0;i<parts.length;i++){
+    if(parts[i].material&&parts[i].material.emissive){
+      parts[i].material.emissive.setHex(0x992222);
+      setTimeout((function(mm){ return function(){ mm.emissive.setHex(0x000000); }; })(parts[i].material),90);
+    }
+  }
+}
+
+function killBot(b){
+  b.alive=false; b.mesh.visible=false;
+  kills++; hud.kills.textContent=kills;
+  addFeed('قضيت على '+b.name);
+  tone(520,0.16,0.09,'triangle');
+  setTimeout(function(){ if(!over) spawnBot(b,false); },2200);
+  if(kills>=TARGET) endGame(true);
+}
+
+/* ================= لاعب ================= */
+function startReload(){
+  if(player.reloading>0||player.mag>=MAG||player.reserve<=0) return;
+  player.reloading=RELOAD_TIME;
+  hud.ammoBox.classList.add('reload');
+  hud.ammoNum.innerHTML='تعبئة…';
+  tone(300,0.1,0.05,'sine');
+}
+
+function finishReload(){
+  var need=MAG-player.mag;
+  var take=Math.min(need,player.reserve);
+  player.mag+=take; player.reserve-=take;
+  player.reloading=0;
+  hud.ammoBox.classList.remove('reload');
+  updateAmmo();
+  tone(420,0.08,0.05,'sine');
+}
+
+function updateAmmo(){
+  hud.ammoNum.innerHTML=player.mag+' <small>/ '+player.reserve+'</small>';
+}
+
+function hurtPlayer(amount,from){
+  if(!player.alive||spawnProtect>0) return;
+  player.hp-=amount; player.lastHit=performance.now()/1000;
+  if(player.hp<0) player.hp=0;
+  hud.hpNum.textContent=Math.ceil(player.hp);
+  hud.hpBar.style.width=player.hp+'%';
+  hud.hpBox.classList.toggle('low',player.hp<40);
+  hud.dmg.style.opacity=Math.min(0.85,0.25+amount/45);
+  setTimeout(function(){ hud.dmg.style.opacity=0; },140);
+  tone(150,0.12,0.07,'sawtooth');
+  if(player.hp<=0) die();
+}
+
+function die(){
+  player.alive=false; deaths++; hud.deaths.textContent=deaths;
+  addFeed('قتلوك — بترجع بعد ٣ ثواني');
+  player.respawnAt=performance.now()/1000+3;
+  if(deaths>=TARGET) endGame(false);
+}
+
+function respawn(){
+  var p=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];
+  player.pos.set(p[0],1.7,p[1]);
+  player.hp=100; player.alive=true; player.mag=MAG; player.reserve=Math.max(player.reserve,90);
+  player.reloading=0; spawnProtect=2.2;
+  hud.hpNum.textContent='100'; hud.hpBar.style.width='100%';
+  hud.hpBox.classList.remove('low'); hud.ammoBox.classList.remove('reload');
+  updateAmmo();
+}
+
+function addFeed(txt){
+  var d=document.createElement('div'); d.textContent=txt;
+  hud.feed.appendChild(d);
+  setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); },3000);
+}
+
+/* ================= الذكاء الاصطناعي ================= */
+function losClear(from,to){
+  var dir=to.clone().sub(from); var dist=dir.length(); dir.normalize();
+  raycaster.set(from,dir); raycaster.far=dist-0.4;
+  var hits=raycaster.intersectObjects(wallMeshes,false);
+  return hits.length===0;
+}
+
+function updateBots(dt){
+  var now=performance.now()/1000;
+  for(var i=0;i<bots.length;i++){
+    var b=bots[i];
+    if(!b.alive) continue;
+    var bp=b.mesh.position;
+    var toP=new THREE.Vector3(player.pos.x-bp.x,0,player.pos.z-bp.z);
+    var dist=toP.length();
+    toP.normalize();
+    b.mesh.rotation.y=Math.atan2(toP.x,toP.z);
+
+    var eye=new THREE.Vector3(bp.x,1.6,bp.z);
+    var see=player.alive && dist<55 && losClear(eye,new THREE.Vector3(player.pos.x,1.6,player.pos.z));
+
+    /* حركة */
+    var mvx=0,mvz=0;
+    if(see){
+      if(dist>14){ mvx=toP.x; mvz=toP.z; }
+      else if(dist<6){ mvx=-toP.x; mvz=-toP.z; }
+      else {
+        b.strafeT+=dt;
+        if(b.strafeT>2.2){ b.strafe*=-1; b.strafeT=0; }
+        mvx=-toP.z*b.strafe; mvz=toP.x*b.strafe;
+      }
+    } else {
+      /* تمشية عشوائية */
+      b.strafeT+=dt;
+      if(b.strafeT>2.6){ b.strafe*=-1; b.strafeT=0; }
+      mvx=toP.x*0.7+Math.cos(now*0.7+i)*0.4;
+      mvz=toP.z*0.7+Math.sin(now*0.6+i)*0.4;
+    }
+    var len=Math.hypot(mvx,mvz)||1;
+    var sp=b.speed*(see?1:0.6);
+    var nx=bp.x+(mvx/len)*sp*dt, nz=bp.z+(mvz/len)*sp*dt;
+    if(!blocked(nx,bp.z,0.5)) bp.x=nx;
+    if(!blocked(bp.x,nz,0.5)) bp.z=nz;
+
+    /* أنيميشن مشي */
+    var legs=b.mesh.userData.legs;
+    var swing=Math.sin(now*8+i)*0.4;
+    legs[0].rotation.x=swing; legs[1].rotation.x=-swing;
+
+    /* إطلاق */
+    b.fireCd-=dt;
+    if(see && player.alive && dist<48 && b.fireCd<=0){
+      b.fireCd=0.85+Math.random()*0.75;
+      var acc=Math.max(0.12,0.62-dist*0.008);
+      var moving=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']);
+      if(moving) acc*=0.78;
+      tracer(new THREE.Vector3(bp.x,1.45,bp.z),
+             new THREE.Vector3(player.pos.x,1.5,player.pos.z),0xff9a6b);
+      noiseShot(0.07,1200);
+      if(Math.random()<acc) hurtPlayer(7+Math.random()*7,b);
+    }
+  }
+}
+
+/* ================= الحلقة ================= */
+var lastT=0;
+function animate(t){
+  requestAnimationFrame(animate);
+  var dt=Math.min(0.05,(t-lastT)/1000||0.016);
+  lastT=t;
+  if(!running) return;
+
+  var now=performance.now()/1000;
+  if(spawnProtect>0) spawnProtect-=dt;
+
+  /* حركة اللاعب */
+  if(player.alive){
+    var f=0,s=0;
+    if(keys['KeyW']) f+=1;
+    if(keys['KeyS']) f-=1;
+    if(keys['KeyD']) s+=1;
+    if(keys['KeyA']) s-=1;
+    var speed=PLAYER_SPEED*(keys['ShiftLeft']||keys['ShiftRight']?SPRINT:1);
+    var sinY=Math.sin(yaw),cosY=Math.cos(yaw);
+    /* اتجاه النظر في three: -Z */
+    var dx=(-sinY*f + cosY*s);
+    var dz=(-cosY*f - sinY*s);
+    var l=Math.hypot(dx,dz);
+    if(l>0){
+      dx/=l; dz/=l;
+      var nx=player.pos.x+dx*speed*dt;
+      var nz=player.pos.z+dz*speed*dt;
+      if(!blocked(nx,player.pos.z,0.45)) player.pos.x=nx;
+      if(!blocked(player.pos.x,nz,0.45)) player.pos.z=nz;
+    }
+    /* نطة */
+    if(keys['Space']&&player.onGround){ player.vy=JUMP; player.onGround=false; }
+    player.vy-=GRAVITY*dt;
+    player.pos.y+=player.vy*dt;
+    if(player.pos.y<=1.7){ player.pos.y=1.7; player.vy=0; player.onGround=true; }
+
+    /* تعبئة تلقائية لو خلصت */
+    if(player.mag<=0&&player.reloading<=0&&player.reserve>0) startReload();
+    if(player.reloading>0){ player.reloading-=dt; if(player.reloading<=0) finishReload(); }
+    if(player.fireCd>0) player.fireCd-=dt;
+
+    /* رجوع الصحة */
+    if(now-player.lastHit>6&&player.hp<100){
+      player.hp=Math.min(100,player.hp+9*dt);
+      hud.hpNum.textContent=Math.ceil(player.hp);
+      hud.hpBar.style.width=player.hp+'%';
+      hud.hpBox.classList.toggle('low',player.hp<40);
+    }
+
+    /* إطلاق مستمر */
+    if(mouseDown) fire();
+  } else if(now>player.respawnAt){
+    respawn();
+  }
+
+  updateBots(dt);
+
+  /* الكاميرا */
+  camera.position.set(player.pos.x,player.pos.y,player.pos.z);
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+  var bob=Math.sin(now*9)*0.012*((keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD'])?1:0);
+  camera.position.y+=bob;
+
+  /* التتبع */
+  for(var i=tracers.length-1;i>=0;i--){
+    var tr=tracers[i]; tr.life-=dt;
+    tr.line.material.opacity=Math.max(0,tr.life/0.09)*0.85;
+    if(tr.life<=0){ scene.remove(tr.line); tr.line.geometry.dispose(); tracers.splice(i,1); }
+  }
+  for(var j=puffs.length-1;j>=0;j--){
+    var pf=puffs[j]; pf.life-=dt;
+    pf.m.scale.setScalar(1+(0.35-pf.life)*3);
+    pf.m.material.opacity=Math.max(0,pf.life/0.35);
+    if(pf.life<=0){ scene.remove(pf.m); puffs.splice(j,1); }
+  }
+
+  renderer.render(scene,camera);
+}
+
+/* ================= تحكم ================= */
+var mouseDown=false;
+document.addEventListener('keydown',function(e){
+  keys[e.code]=true;
+  if(e.code==='KeyR') startReload();
+  if(e.code==='Space') e.preventDefault();
+});
+document.addEventListener('keyup',function(e){ keys[e.code]=false; });
+
+document.addEventListener('mousemove',function(e){
+  if(!running) return;
+  if(document.pointerLockElement){
+    yaw-=e.movementX*0.0022;
+    pitch-=e.movementY*0.0022;
+    pitch=Math.max(-1.45,Math.min(1.45,pitch));
+  }
+});
+document.addEventListener('mousedown',function(e){
+  if(!running) return;
+  if(e.button===0){ mouseDown=true; fire(); }
+});
+document.addEventListener('mouseup',function(e){ if(e.button===0) mouseDown=false; });
+
+document.addEventListener('click',function(){
+  if(running&&!document.pointerLockElement&&renderer&&renderer.domElement){
+    renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  }
+});
+
+window.addEventListener('resize',function(){
+  if(!renderer) return;
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+/* ================= بدء / نهاية ================= */
+function startGame(){
+  kills=0; deaths=0; over=false;
+  hud.kills.textContent='0'; hud.deaths.textContent='0';
+  player.hp=100; player.mag=MAG; player.reserve=RESERVE_MAX; player.reloading=0;
+  player.alive=true; player.pos.set(0,1.7,26); yaw=Math.PI; pitch=0;
+  updateAmmo();
+  hud.hpNum.textContent='100'; hud.hpBar.style.width='100%';
+  hud.hpBox.classList.remove('low');
+  hud.feed.innerHTML='';
+  document.getElementById('startScreen').classList.add('hide');
+  document.getElementById('endScreen').classList.add('hide');
+  hud.root.classList.add('on');
+  running=true;
+  for(var i=0;i<bots.length;i++){ spawnBot(bots[i],true); }
+  if(renderer&&renderer.domElement&&renderer.domElement.requestPointerLock){
+    try{ renderer.domElement.requestPointerLock(); }catch(e){}
+  }
+}
+
+function endGame(win){
+  over=true; running=false;
+  document.getElementById('endIcon').textContent=win?'🏆':'💀';
+  var t=document.getElementById('endTitle');
+  t.textContent=win?'كسبت':'خسرت';
+  t.className='title '+(win?'win':'lose');
+  document.getElementById('endSub').textContent=
+    'قتلاتك: '+kills+' — موتك: '+deaths+'. '+(win?'وصلت للهدف الأول.':'البوتات وصلت للهدف قبلك.');
+  document.getElementById('endScreen').classList.remove('hide');
+  hud.root.classList.remove('on');
+  if(document.pointerLockElement&&document.exitPointerLock) document.exitPointerLock();
+}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('againBtn').addEventListener('click',startGame);
+
+/* ================= تشغيل ================= */
+renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.getElementById('game').appendChild(renderer.domElement);
+
+buildWorld();
+makeBots();
+updateAmmo();
+requestAnimationFrame(function(t){ lastT=t; animate(t); });
+
+})();
+</script>
+</body>
+</html>
