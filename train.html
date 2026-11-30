@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قطار مصغر — لعبة</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%82%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070b14; --panel:#111a2b; --line:#233149; --txt:#e9eefc; --dim:#8ea1c2;
+    --green:#35d6a4; --gold:#f5c451; --accent:#5b8cff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1000px 500px at 75% -10%, rgba(91,140,255,.20), transparent 60%),
+      radial-gradient(900px 460px at 10% 0%, rgba(53,214,164,.12), transparent 60%),
+      var(--bg);
+    color:var(--txt); font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
+    min-height:100vh; padding:16px 16px 32px; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto}
+  a{color:inherit;text-decoration:none}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+  .logo{font-weight:800;font-size:25px;letter-spacing:-.3px;
+    background:linear-gradient(90deg,#fff,#bcd0ff 60%,#f5c451);
+    -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.25}
+  .sub{color:var(--dim);font-size:13px;margin-top:2px}
+  .ghost{background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);color:#cfe0ff;
+    padding:9px 14px;border-radius:12px;font-size:14px;font-weight:600;transition:.15s;white-space:nowrap}
+  .ghost:hover{background:rgba(91,140,255,.22)}
+
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .stat{background:linear-gradient(180deg,var(--panel),#0e1626);border:1px solid var(--line);
+    border-radius:16px;padding:12px 16px}
+  .stat span{display:block;color:var(--dim);font-size:12px}
+  .stat b{display:block;font-size:23px;font-weight:800;margin-top:3px;letter-spacing:-.5px}
+  .stat b.gold{color:var(--gold)}
+  .stat b.green{color:var(--green)}
+
+  .layout{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
+  .stage{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);
+    background:#0c1524;box-shadow:0 24px 60px -34px #000}
+  canvas{display:block;width:100%;height:auto}
+  .stage-foot{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;
+    background:rgba(12,21,36,.9);border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+  .stage-foot b{color:#cfe0ff}
+
+  .panel{display:flex;flex-direction:column;gap:12px}
+  .card{background:linear-gradient(180deg,var(--panel),#0e1626);border:1px solid var(--line);
+    border-radius:16px;padding:14px}
+  .cardtitle{font-size:12.5px;color:var(--dim);font-weight:700;margin-bottom:10px}
+  .up{display:flex;flex-direction:column;gap:3px;margin-bottom:9px}
+  .up:last-child{margin-bottom:0}
+  .up-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .up-name{font-weight:700;font-size:13.5px}
+  .up-lvl{color:var(--dim);font-size:11.5px}
+  .btn{width:100%;border-radius:11px;padding:9px 12px;font-weight:800;font-size:13px;cursor:pointer;
+    border:1px solid rgba(53,214,164,.45);background:rgba(53,214,164,.13);color:#8bf0cd;transition:.14s}
+  .btn:hover:not(:disabled){filter:brightness(1.18)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line);background:#0f1829;color:#7d8dab}
+  .hint{color:#6f81a3;font-size:11.5px;line-height:1.7;margin:8px 0 0}
+  .goal{height:9px;border-radius:99px;background:#0a1120;border:1px solid #1b2740;overflow:hidden;margin:8px 0 6px}
+  .goal>span{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff9f43);transition:width .4s}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr}
+    .hud{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><div class="logo">قطار مصغر</div><div class="sub">لعبة قطار صغيرة — العب على الكمبيوتر</div></div>
+    <a class="ghost" href="index.html">💰 من صفر للمليار</a>
+  </div>
+
+  <div class="hud">
+    <div class="stat"><span>فلوسك</span><b class="gold" id="hMoney">0 ج.م</b></div>
+    <div class="stat"><span>دخل في الثانية</span><b class="green" id="hRate">0</b></div>
+    <div class="stat"><span>قطارات</span><b id="hTrains">1</b></div>
+    <div class="stat"><span>محطات</span><b id="hStations">3</b></div>
+  </div>
+
+  <div class="layout">
+    <div class="stage">
+      <canvas id="cv"></canvas>
+      <div class="stage-foot">
+        <span>رايح جاي بين المحطات · بتحمّل الركاب وبتوصّلهم · <b>كل راكب بيدفع تذكرة</b></span>
+        <span id="footMsg">—</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="card">
+        <div class="cardtitle">الهدف الجاي</div>
+        <div style="font-size:15px;font-weight:800" id="goalName">—</div>
+        <div class="goal"><span id="goalBar" style="width:0%"></span></div>
+        <div style="color:var(--dim);font-size:12px" id="goalTxt">—</div>
+      </div>
+
+      <div class="card">
+        <div class="cardtitle">التطويرات</div>
+        <div class="up">
+          <div class="up-top"><span class="up-name">عربية إضافية</span><span class="up-lvl" id="lvlWagon">+10 سعة</span></div>
+          <button class="btn" id="btnWagon">—</button>
+        </div>
+        <div class="up">
+          <div class="up-top"><span class="up-name">محرك أسرع</span><span class="up-lvl" id="lvlSpeed">+18% سرعة</span></div>
+          <button class="btn" id="btnSpeed">—</button>
+        </div>
+        <div class="up">
+          <div class="up-top"><span class="up-name">تذكرة أغلى</span><span class="up-lvl" id="lvlTicket">+1 ج.م للراكب</span></div>
+          <button class="btn" id="btnTicket">—</button>
+        </div>
+        <div class="up">
+          <div class="up-top"><span class="up-name">قطار جديد</span><span class="up-lvl" id="lvlTrain">قطار كمان على الخط</span></div>
+          <button class="btn" id="btnTrain">—</button>
+        </div>
+        <div class="up">
+          <div class="up-top"><span class="up-name">محطة / مدينة جديدة</span><span class="up-lvl" id="lvlStation">الخط بيطول</span></div>
+          <button class="btn" id="btnStation">—</button>
+        </div>
+        <p class="hint">التقدم بيتحفظ لوحده على جهازك.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var CITIES=['طنطا','القاهرة','الإسكندرية','أسوان','الغردقة','مرسى مطروح','الأقصر'];
+var TRAIN_COLORS=[
+  {body:'#e63946',dark:'#b5252f'},{body:'#457b9d',dark:'#2f5c78'},
+  {body:'#2a9d8f',dark:'#1d7a6f'},{body:'#f4a261',dark:'#c9823f'},
+  {body:'#9b5de5',dark:'#7644b8'},{body:'#f9c74f',dark:'#c9a03a'}
+];
+
+var LS='mini-train.v1';
+
+var G={
+  money:75, earned:0, ticket:3, speedLvl:0, wagonLvl:1, trainCount:1, stationCount:3,
+  stations:[], trains:[], pops:[], puffs:[], t:0, clouds:[], milestones:[1200,8000,50000,300000,1500000,8000000], mi:0
+};
+
+/* ---------- helpers ---------- */
+function fmt(n){
+  n=Math.floor(n);
+  if(n<1000) return n.toString();
+  if(n<1e6) return (n/1e3).toFixed(n<1e4?1:0)+' ألف';
+  if(n<1e9) return (n/1e6).toFixed(2)+' مليون';
+  return (n/1e9).toFixed(2)+' مليار';
+}
+function fmtMoney(n){ return fmt(n)+' ج.م'; }
+function fare(i){ return G.ticket*(1+0.25*i); }
+function trainCap(){ return 8+G.wagonLvl*6; }
+function trainSpeed(){ return 95*Math.pow(1.18,G.speedLvl); }
+
+function costWagon(){ return Math.round(60*Math.pow(1.55,G.wagonLvl)); }
+function costSpeed(){ return Math.round(110*Math.pow(1.6,G.speedLvl)); }
+function costTicket(){ return Math.round(150*Math.pow(1.75,G.ticket-2)); }
+function costTrain(){ return Math.round(500*Math.pow(2.15,G.trainCount-1)); }
+function costStation(){ return Math.round(400*Math.pow(2.4,G.stationCount-3)); }
+
+/* ---------- init ---------- */
+function newStation(i){ return {name:CITIES[i%CITIES.length], waiting:0, x:0, gen:0.9+0.35*i}; }
+
+function reset(){
+  G.money=75; G.earned=0; G.ticket=3; G.speedLvl=0; G.wagonLvl=1; G.trainCount=1; G.stationCount=3;
+  G.stations=[]; G.trains=[]; G.pops=[]; G.puffs=[]; G.mi=0;
+  for(var i=0;i<G.stationCount;i++) G.stations.push(newStation(i));
+  addTrain();
+  layoutStations();
+  placeTrains();
+}
+
+function placeTrains(){
+  var x0=G.stations.length?G.stations[0].x:0;
+  for(var i=0;i<G.trains.length;i++){
+    G.trains[i].x=x0; G.trains[i].dir=1;
+    G.trains[i].next=Math.min(1,G.stations.length-1);
+    G.trains[i].state='run'; G.trains[i].onboard=0;
+  }
+  if(G.stations.length){
+    var take=Math.min(Math.floor(G.stations[0].waiting),trainCap());
+    G.stations[0].waiting-=take;
+    if(G.trains.length) G.trains[0].onboard=take;
+  }
+}
+function addTrain(){
+  var col=TRAIN_COLORS[(G.trains.length)%TRAIN_COLORS.length];
+  var t={
+    idx:G.trains.length, x:0, dir:1, onboard:0, state:'run',
+    stopUntil:0, next:1, col:col, puffed:0
+  };
+  G.trains.push(t);
+  if(G.stations.length>1){ t.x=G.stations[0].x; t.next=1; }
+  return t;
+}
+
+function save(){
+  try{
+    localStorage.setItem(LS,JSON.stringify({
+      money:G.money,earned:G.earned,ticket:G.ticket,speedLvl:G.speedLvl,
+      wagonLvl:G.wagonLvl,trainCount:G.trainCount,stationCount:G.stationCount,mi:G.mi
+    }));
+  }catch(e){}
+}
+function load(){
+  var raw=null;
+  try{ raw=localStorage.getItem(LS); }catch(e){ return false; }
+  if(!raw) return false;
+  var d; try{ d=JSON.parse(raw); }catch(e){ return false; }
+  if(!d||typeof d.money!=='number') return false;
+  G.money=d.money; G.earned=d.earned||0; G.ticket=d.ticket||3; G.speedLvl=d.speedLvl||0;
+  G.wagonLvl=d.wagonLvl||1; G.trainCount=d.trainCount||1; G.stationCount=Math.max(3,d.stationCount||3);
+  G.mi=d.mi||0;
+  G.stations=[]; G.trains=[];
+  for(var i=0;i<G.stationCount;i++) G.stations.push(newStation(i));
+  for(var k=0;k<G.trainCount;k++) addTrain();
+  layoutStations();
+  placeTrains();
+  return true;
+}
+
+/* ---------- layout ---------- */
+var cv=document.getElementById('cv');
+var ctx=cv.getContext('2d');
+var W=900,H=520,DPR=1;
+var MARGIN=90, TRACK_Y=0, BASE_Y=0;
+
+function layoutStations(){
+  var n=G.stations.length;
+  var span=W-MARGIN*2;
+  for(var i=0;i<n;i++){
+    G.stations[i].x = n===1 ? W/2 : MARGIN + span*(i/(n-1));
+  }
+}
+
+function resize(){
+  var box=cv.parentElement.getBoundingClientRect();
+  W=Math.max(640,Math.min(1200,Math.round(box.width)));
+  H=Math.round(W*0.60);
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  TRACK_Y=Math.round(H*0.72);
+  BASE_Y=Math.round(H*0.86);
+  layoutStations();
+  buildScenery();
+}
+
+/* ---------- scenery ---------- */
+var SCENERY=[];
+function buildScenery(){
+  SCENERY=[];
+  var seed=9137;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  for(var i=0;i<12;i++) SCENERY.push({x:rnd()*W,y:TRACK_Y-12,s:0.7+rnd()*0.7,kind:'tree'});
+  for(var j=0;j<10;j++) SCENERY.push({x:rnd()*W,y:TRACK_Y-6,s:0.6+rnd()*0.5,kind:'bush'});
+  for(var k=0;k<3;k++) SCENERY.push({x:W*(0.18+k*0.32)+rnd()*40,y:TRACK_Y-10,s:0.85+rnd()*0.35,kind:'house'});
+  for(var g=0;g<46;g++) SCENERY.push({x:rnd()*W,y:TRACK_Y+34+rnd()*Math.max(10,(H-TRACK_Y-46)),s:0.6+rnd()*0.9,kind:'grass'});
+  for(var f=0;f<26;f++) SCENERY.push({x:rnd()*W,y:TRACK_Y+28+rnd()*Math.max(10,(H-TRACK_Y-40)),s:0.5+rnd()*0.5,kind:'flower'});
+}
+
+function drawScenery(){
+  for(var i=0;i<SCENERY.length;i++){
+    var o=SCENERY[i], s=o.s;
+    if(o.kind==='tree'){
+      ctx.fillStyle='#8a5a3b'; ctx.fillRect(o.x-1.6*s,o.y-16*s,3.2*s,16*s);
+      ctx.fillStyle='#3f8f5a';
+      ctx.beginPath(); ctx.arc(o.x,o.y-22*s,9*s,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(o.x-7*s,o.y-17*s,7*s,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(o.x+7*s,o.y-17*s,7*s,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.18)';
+      ctx.beginPath(); ctx.arc(o.x-3*s,o.y-25*s,4*s,0,Math.PI*2); ctx.fill();
+    } else if(o.kind==='bush'){
+      ctx.fillStyle='#4f9b64';
+      ctx.beginPath(); ctx.ellipse(o.x,o.y-4*s,9*s,6*s,0,0,Math.PI*2); ctx.fill();
+    } else if(o.kind==='house'){
+      var w=26*s,h=17*s;
+      ctx.fillStyle='#f2e6cf'; ctx.fillRect(o.x-w/2,o.y-h,w,h);
+      ctx.fillStyle='#b5651d';
+      ctx.beginPath(); ctx.moveTo(o.x-w/2-2,o.y-h); ctx.lineTo(o.x,o.y-h-9*s); ctx.lineTo(o.x+w/2+2,o.y-h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#7fa8c9'; ctx.fillRect(o.x-4*s,o.y-h+4*s,7*s,6*s);
+    } else if(o.kind==='grass'){
+      ctx.strokeStyle='rgba(46,110,60,.55)'; ctx.lineWidth=1.3*s;
+      ctx.beginPath();
+      ctx.moveTo(o.x,o.y); ctx.lineTo(o.x-2*s,o.y-6*s);
+      ctx.moveTo(o.x,o.y); ctx.lineTo(o.x+1*s,o.y-7*s);
+      ctx.moveTo(o.x,o.y); ctx.lineTo(o.x+3*s,o.y-5*s);
+      ctx.stroke();
+    } else if(o.kind==='flower'){
+      ctx.fillStyle=['#f9c74f','#ffffff','#f28482'][i%3];
+      ctx.beginPath(); ctx.arc(o.x,o.y-4*s,1.8*s,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function drawSky(){
+  var g=ctx.createLinearGradient(0,0,0,TRACK_Y);
+  g.addColorStop(0,'#7ec8f0'); g.addColorStop(0.55,'#bfe6f7'); g.addColorStop(1,'#eaf7ff');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,TRACK_Y+10);
+
+  /* sun */
+  var sx=W*0.82, sy=H*0.16;
+  var sg=ctx.createRadialGradient(sx,sy,4,sx,sy,70);
+  sg.addColorStop(0,'rgba(255,246,196,.95)'); sg.addColorStop(1,'rgba(255,246,196,0)');
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(sx,sy,70,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff4b8'; ctx.beginPath(); ctx.arc(sx,sy,26,0,Math.PI*2); ctx.fill();
+
+  /* clouds */
+  for(var i=0;i<G.clouds.length;i++){
+    var c=G.clouds[i];
+    ctx.fillStyle='rgba(255,255,255,'+c.a+')';
+    ctx.beginPath();
+    ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    ctx.arc(c.x+c.r*0.9,c.y+4,c.r*0.75,0,Math.PI*2);
+    ctx.arc(c.x-c.r*0.9,c.y+5,c.r*0.65,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  /* far hills */
+  ctx.fillStyle='#b7d7c6';
+  ctx.beginPath();
+  ctx.moveTo(0,TRACK_Y);
+  for(var x=0;x<=W;x+=40){
+    var y=TRACK_Y-70-Math.sin(x/180)*22-Math.cos(x/90)*10;
+    ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,TRACK_Y); ctx.closePath(); ctx.fill();
+
+  /* near hills */
+  ctx.fillStyle='#94c4a5';
+  ctx.beginPath();
+  ctx.moveTo(0,TRACK_Y);
+  for(var x2=0;x2<=W;x2+=40){
+    var y2=TRACK_Y-38-Math.sin(x2/240+1.2)*18-Math.cos(x2/120)*8;
+    ctx.lineTo(x2,y2);
+  }
+  ctx.lineTo(W,TRACK_Y); ctx.closePath(); ctx.fill();
+
+  /* ground */
+  var gg=ctx.createLinearGradient(0,TRACK_Y-10,0,H);
+  gg.addColorStop(0,'#93cf7e'); gg.addColorStop(1,'#5c9a50');
+  ctx.fillStyle=gg; ctx.fillRect(0,TRACK_Y-8,W,H-TRACK_Y+8);
+
+  var bg=ctx.createLinearGradient(0,H-18,0,H);
+  bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(1,'rgba(0,0,0,.22)');
+  ctx.fillStyle=bg; ctx.fillRect(0,H-18,W,18);
+}
+
+function drawTrack(){
+  /* ballast */
+  ctx.fillStyle='#c9b79a'; ctx.fillRect(0,TRACK_Y-6,W,26);
+  ctx.fillStyle='rgba(0,0,0,.06)'; ctx.fillRect(0,TRACK_Y+16,W,4);
+  /* sleepers */
+  ctx.fillStyle='#8b5e3c';
+  for(var x=6;x<W;x+=26){
+    ctx.fillRect(x,TRACK_Y-2,14,14);
+  }
+  /* rails */
+  ctx.fillStyle='#6b7280'; ctx.fillRect(0,TRACK_Y-2,W,4);
+  ctx.fillStyle='#8f98a6'; ctx.fillRect(0,TRACK_Y+9,W,4);
+}
+
+function drawStation(st,i){
+  var x=st.x, base=TRACK_Y-14;
+  /* platform */
+  ctx.fillStyle='#d9cbb2'; rr(x-38,base-6,76,12,3); ctx.fill();
+  ctx.fillStyle='#bfae92'; ctx.fillRect(x-38,base+4,76,4);
+
+  /* building */
+  var bw=62,bh=40, bx=x-bw/2, by=base-6-bh;
+  ctx.fillStyle='#f7ead2'; rr(bx,by,bw,bh,5); ctx.fill();
+  ctx.fillStyle='#e8d6b6'; rr(bx,by,bw,10,5); ctx.fill();
+  /* roof */
+  ctx.fillStyle='#c1121f';
+  ctx.beginPath();
+  ctx.moveTo(bx-8,by+2); ctx.lineTo(x,by-16); ctx.lineTo(bx+bw+8,by+2);
+  ctx.closePath(); ctx.fill();
+  /* door + windows */
+  ctx.fillStyle='#7d5a3c'; rr(x-8,by+bh-16,16,16,2); ctx.fill();
+  ctx.fillStyle='#9fd3e8'; rr(bx+7,by+16,12,11,2); ctx.fill(); rr(bx+bw-19,by+16,12,11,2); ctx.fill();
+
+  /* name sign */
+  ctx.font='700 12px Cairo, Tahoma, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  var tw=ctx.measureText(st.name).width+16;
+  ctx.fillStyle='rgba(20,32,52,.86)'; rr(x-tw/2,by-34,tw,20,7); ctx.fill();
+  ctx.fillStyle='#eaf2ff'; ctx.fillText(st.name,x,by-23);
+
+  /* waiting passengers */
+  var wait=Math.floor(st.waiting);
+  if(wait>0){
+    var shown=Math.min(6,wait);
+    for(var k=0;k<shown;k++){
+      var px=x-24+k*9, py=base-12;
+      ctx.fillStyle=['#e76f51','#457b9d','#2a9d8f','#f4a261','#9b5de5','#f9c74f'][k%6];
+      ctx.beginPath(); ctx.arc(px,py-6,3.1,0,Math.PI*2); ctx.fill();
+      ctx.fillRect(px-2.6,py-3,5.2,7);
+    }
+    if(wait>shown){
+      ctx.font='800 11px Cairo, Tahoma, sans-serif';
+      var bt='+'+wait;
+      var bw2=ctx.measureText(bt).width+12;
+      ctx.fillStyle='rgba(20,32,52,.85)';
+      rr(x+22,base-22,bw2,17,8); ctx.fill();
+      ctx.fillStyle='#ffe08a'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(bt,x+22+bw2/2,base-13.5);
+    }
+  }
+}
+
+function drawTrain(t){
+  var cap=trainCap();
+  var wagons=Math.max(1,Math.ceil(cap/10));
+  var locoW=54, wagW=38, gap=6;
+  var totalW=locoW+wagons*(wagW+gap);
+  var dir=t.dir;
+  /* x is the front of the locomotive (in travel direction) */
+  var y=TRACK_Y-16;
+
+  ctx.save();
+  ctx.translate(t.x,0);
+  if(dir<0) ctx.scale(-1,1);
+  ctx.translate(-locoW,0);
+
+  /* smoke puffs handled separately in world coords */
+
+  /* wagons behind loco */
+  for(var w=0;w<wagons;w++){
+    var wx=-gap-wagW-(w*(wagW+gap));
+    var colW=['#457b9d','#f4a261','#2a9d8f','#9b5de5','#f9c74f','#e76f51'][w%6];
+    ctx.fillStyle=colW; rr(wx,y-22,wagW,22,5); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    for(var k=0;k<3;k++){ rr(wx+5+k*11,y-17,7,8,2); ctx.fill(); }
+    ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(wx,y-3,wagW,3);
+    /* wheels */
+    ctx.fillStyle='#2b2d42';
+    ctx.beginPath(); ctx.arc(wx+9,y+2,4.6,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(wx+wagW-9,y+2,4.6,0,Math.PI*2); ctx.fill();
+  }
+
+  /* locomotive */
+  ctx.fillStyle=t.col.body; rr(0,y-30,locoW,30,7); ctx.fill();
+  ctx.fillStyle=t.col.dark; rr(0,y-30,locoW,9,6); ctx.fill();
+  /* cab */
+  ctx.fillStyle='#2b2d42'; rr(4,y-44,22,16,4); ctx.fill();
+  ctx.fillStyle='#9fd3e8'; rr(8,y-41,14,9,2); ctx.fill();
+  /* boiler */
+  ctx.fillStyle=t.col.dark; rr(26,y-24,24,16,5); ctx.fill();
+  ctx.fillStyle='#f1f1f1'; rr(46,y-22,5,12,2); ctx.fill();
+  /* chimney */
+  ctx.fillStyle='#2b2d42'; ctx.fillRect(38,y-34,8,8);
+  ctx.fillRect(35,y-38,14,5);
+  /* wheels */
+  ctx.fillStyle='#2b2d42';
+  ctx.beginPath(); ctx.arc(12,y+2,6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(30,y+2,6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(45,y+2,5,0,Math.PI*2); ctx.fill();
+  /* headlight */
+  ctx.fillStyle='#ffe9a8';
+  ctx.beginPath(); ctx.arc(locoW-3,y-18,3.4,0,Math.PI*2); ctx.fill();
+
+  ctx.restore();
+
+  /* onboard count */
+  if(t.onboard>0){
+    ctx.font='800 11px Cairo, Tahoma, sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    var label=t.onboard+' راكب';
+    var lw=ctx.measureText(label).width+12;
+    ctx.fillStyle='rgba(53,214,164,.92)'; rr(t.x-lw/2,y-70,lw,17,8); ctx.fill();
+    ctx.fillStyle='#04231a'; ctx.fillText(label,t.x,y-61.5);
+  }
+}
+
+function drawPuffs(){
+  for(var i=0;i<G.puffs.length;i++){
+    var p=G.puffs[i];
+    ctx.fillStyle='rgba(255,255,255,'+p.a+')';
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawPops(){
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(var i=0;i<G.pops.length;i++){
+    var p=G.pops[i];
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+    ctx.font='800 14px Cairo, Tahoma, sans-serif';
+    ctx.fillStyle='#ffd166';
+    ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=3;
+    ctx.strokeText(p.txt,p.x,p.y);
+    ctx.fillText(p.txt,p.x,p.y);
+    ctx.globalAlpha=1;
+  }
+}
+
+/* ---------- simulation ---------- */
+function step(dt){
+  G.t+=dt;
+
+  /* clouds */
+  for(var i=0;i<G.clouds.length;i++){
+    var c=G.clouds[i];
+    c.x+=c.v*dt;
+    if(c.x-c.r*2>W) c.x=-c.r*2;
+  }
+
+  /* stations generate passengers */
+  for(var s=0;s<G.stations.length;s++){
+    var st=G.stations[s];
+    st.waiting=Math.min(40,st.waiting+st.gen*dt);
+  }
+
+  /* trains */
+  var cap=trainCap(), spd=trainSpeed();
+  for(var k=0;k<G.trains.length;k++){
+    var t=G.trains[k];
+    var n=G.stations.length;
+    if(n<2) continue;
+
+    if(t.state==='stop'){
+      if(Date.now()>=t.stopUntil){
+        /* load */
+        var stn=G.stations[t.next];
+        var space=cap-t.onboard;
+        var take=Math.min(Math.floor(stn.waiting),space);
+        if(take>0){ stn.waiting-=take; t.onboard+=take; }
+        /* choose next target */
+        t.next+=t.dir;
+        if(t.next>n-1){ t.dir=-1; t.next=n-2; }
+        else if(t.next<0){ t.dir=1; t.next=1; }
+        t.state='run';
+      }
+    } else {
+      var target=G.stations[t.next].x;
+      var d=target-t.x;
+      var stepLen=spd*dt;
+      if(Math.abs(d)<=stepLen){
+        t.x=target;
+        /* arrive: deliver */
+        if(t.onboard>0){
+          var earned=t.onboard*fare(t.next);
+          G.money+=earned; G.earned+=earned;
+          G.pops.push({x:t.x,y:TRACK_Y-70,txt:'+'+fmtMoney(earned),life:1.4});
+        }
+        t.onboard=0;
+        t.state='stop';
+        t.stopUntil=Date.now()+1100;
+      } else {
+        t.x+=Math.sign(d)*stepLen;
+        /* smoke */
+        t.puffed+=dt;
+        if(t.puffed>0.22){
+          t.puffed=0;
+          G.puffs.push({x:t.x-t.dir*46,y:TRACK_Y-52,r:5,a:0.55,vy:-14,vx:-t.dir*10,life:1});
+        }
+      }
+    }
+  }
+
+  /* puffs */
+  for(var p=G.puffs.length-1;p>=0;p--){
+    var pf=G.puffs[p];
+    pf.x+=pf.vx*dt; pf.y+=pf.vy*dt; pf.r+=7*dt; pf.a-=0.55*dt; pf.life-=dt;
+    if(pf.a<=0||pf.life<=0) G.puffs.splice(p,1);
+  }
+  /* pops */
+  for(var q=G.pops.length-1;q>=0;q--){
+    var po=G.pops[q];
+    po.y-=26*dt; po.life-=dt*0.9;
+    if(po.life<=0) G.pops.splice(q,1);
+  }
+
+  /* milestones */
+  if(G.mi<G.milestones.length && G.earned>=G.milestones[G.mi]){
+    G.mi++;
+    G.pops.push({x:W/2,y:H*0.35,txt:'🎉 هدف جديد!',life:2.2});
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawSky();
+  drawScenery();
+  drawTrack();
+  for(var i=0;i<G.stations.length;i++) drawStation(G.stations[i],i);
+  /* draw trains sorted by x so overlap looks ok */
+  var order=G.trains.slice().sort(function(a,b){return a.x-b.x;});
+  for(var k=0;k<order.length;k++) drawTrain(order[k]);
+  drawPuffs();
+  drawPops();
+}
+
+/* ---------- UI ---------- */
+var el={
+  money:document.getElementById('hMoney'), rate:document.getElementById('hRate'),
+  trains:document.getElementById('hTrains'), stations:document.getElementById('hStations'),
+  goalName:document.getElementById('goalName'), goalBar:document.getElementById('goalBar'),
+  goalTxt:document.getElementById('goalTxt'), foot:document.getElementById('footMsg'),
+  bWagon:document.getElementById('btnWagon'), bSpeed:document.getElementById('btnSpeed'),
+  bTicket:document.getElementById('btnTicket'), bTrain:document.getElementById('btnTrain'),
+  bStation:document.getElementById('btnStation')
+};
+
+var rateAcc=0, rateVal=0, rateT=0;
+
+function estimateRate(){
+  /* rough: passengers per second across stations * fare, limited by capacity/speed */
+  var cap=trainCap(), spd=trainSpeed();
+  var per=0;
+  for(var i=0;i<G.stations.length;i++) per+=G.stations[i].gen;
+  var travel=Math.max(1.2,(W-2*MARGIN)/Math.max(1,(G.stations.length-1))/spd);
+  var perTrain=cap/Math.max(1.4,travel+1.1);
+  var avgFare=G.ticket*(1+0.25*(G.stations.length-1)/2);
+  return Math.min(per,perTrain*G.trains.length)*avgFare;
+}
+
+function syncUI(){
+  el.money.textContent=fmtMoney(G.money);
+  el.rate.textContent=fmtMoney(estimateRate())+' / ث';
+  el.trains.textContent=G.trains.length;
+  el.stations.textContent=G.stations.length;
+
+  /* goal */
+  var target=G.milestones[Math.min(G.mi,G.milestones.length-1)];
+  var prev=G.mi>0?G.milestones[G.mi-1]:0;
+  var prog=Math.max(0,Math.min(1,(G.earned-prev)/(target-prev)));
+  el.goalName.textContent=G.mi>=G.milestones.length?'وصلت لآخر هدف 🏆':('اجمع '+fmtMoney(target)+' أرباح');
+  el.goalBar.style.width=(prog*100).toFixed(1)+'%';
+  el.goalTxt.textContent='كسبت لحد دلوقتي '+fmtMoney(G.earned);
+
+  /* buttons */
+  var c;
+  c=costWagon(); el.bWagon.textContent='ترقية · '+fmtMoney(c)+'  (سعة '+trainCap()+' راكب)'; el.bWagon.disabled=G.money<c;
+  c=costSpeed(); el.bSpeed.textContent='ترقية · '+fmtMoney(c)+'  (سرعة '+(95*Math.pow(1.18,G.speedLvl)).toFixed(0)+')'; el.bSpeed.disabled=G.money<c;
+  c=costTicket(); el.bTicket.textContent='ترقية · '+fmtMoney(c)+'  (تذكرة '+G.ticket+' ج.م)'; el.bTicket.disabled=G.money<c;
+  c=costTrain(); el.bTrain.textContent='قطار جديد · '+fmtMoney(c); el.bTrain.disabled=G.money<c||G.trains.length>=6;
+  if(G.stations.length>=CITIES.length){
+    el.bStation.textContent='كل المدن مفتوحة'; el.bStation.disabled=true;
+  } else {
+    c=costStation(); el.bStation.textContent='محطة جديدة · '+fmtMoney(c); el.bStation.disabled=G.money<c;
+  }
+
+  var msg=[];
+  if(G.stations.length>0){
+    var best=G.stations[0];
+    for(var i=1;i<G.stations.length;i++) if(G.stations[i].waiting>best.waiting) best=G.stations[i];
+    msg.push('أكتر ناس مستنية في '+best.name+' ('+Math.floor(best.waiting)+')');
+  }
+  el.foot.textContent=msg.join(' · ');
+}
+
+function buy(kind){
+  var c;
+  if(kind==='wagon'){ c=costWagon(); if(G.money<c) return; G.money-=c; G.wagonLvl++; }
+  if(kind==='speed'){ c=costSpeed(); if(G.money<c) return; G.money-=c; G.speedLvl++; }
+  if(kind==='ticket'){ c=costTicket(); if(G.money<c) return; G.money-=c; G.ticket++; }
+  if(kind==='train'){ c=costTrain(); if(G.money<c) return; if(G.trains.length>=6) return; G.money-=c; G.trainCount++; addTrain(); }
+  if(kind==='station'){ c=costStation(); if(G.money<c) return; if(G.stations.length>=CITIES.length) return; G.money-=c; G.stationCount++; G.stations.push(newStation(G.stations.length)); layoutStations(); }
+  save(); syncUI();
+}
+
+el.bWagon.addEventListener('click',function(){ buy('wagon'); });
+el.bSpeed.addEventListener('click',function(){ buy('speed'); });
+el.bTicket.addEventListener('click',function(){ buy('ticket'); });
+el.bTrain.addEventListener('click',function(){ buy('train'); });
+el.bStation.addEventListener('click',function(){ buy('station'); });
+
+/* ---------- boot ---------- */
+function boot(){
+  for(var i=0;i<6;i++){
+    G.clouds.push({x:Math.random()*900,y:40+Math.random()*90,r:16+Math.random()*14,
+      v:6+Math.random()*10,a:0.55+Math.random()*0.3});
+  }
+  if(!load()) reset();
+  resize();
+  syncUI();
+  var last=performance.now();
+  var lastFrame=last;
+  function frame(now){
+    var dt=Math.min(0.05,(now-last)/1000);
+    last=now; lastFrame=now;
+    step(dt);
+    draw();
+    rateAcc+=dt;
+    if(rateAcc>0.2){ rateAcc=0; syncUI(); save(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  /* لو المتصفح وقّف الأنيميشن (تاب في الخلفية) بنكمل بالتايمر */
+  setInterval(function(){
+    var n=performance.now();
+    if(n-lastFrame>420){
+      var dt=Math.min(0.4,(n-lastFrame)/1000);
+      lastFrame=n; last=n;
+      step(dt); draw(); syncUI();
+    }
+  },250);
+}
+
+window.addEventListener('resize',function(){ resize(); });
+window.addEventListener('beforeunload',save);
+
+boot();
+})();
+</script>
+</body>
+</html>

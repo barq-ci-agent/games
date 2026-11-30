@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>من صفر للمليار — لعبة استثمار</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070b14; --bg2:#0c1220; --panel:#111a2b; --panel2:#16213a;
+    --line:#233149; --txt:#e9eefc; --dim:#8ea1c2; --green:#35d6a4; --red:#ff6b6b;
+    --gold:#f5c451; --accent:#5b8cff; --violet:#a06bff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 80% -10%, rgba(91,140,255,.20), transparent 60%),
+      radial-gradient(900px 460px at 10% 0%, rgba(160,107,255,.16), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
+    min-height:100vh; padding:18px 18px 40px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  button{font-family:inherit}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- top ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .logo{font-weight:800;font-size:26px;letter-spacing:-.3px;
+    background:linear-gradient(90deg,#fff,#bcd0ff 60%,#f5c451);
+    -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.25}
+  .sub{color:var(--dim);font-size:13px;margin-top:2px}
+  .top-actions{display:flex;gap:10px;align-items:center}
+  .ghost{background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);color:#cfe0ff;
+    padding:9px 14px;border-radius:12px;font-size:14px;font-weight:600;transition:.15s}
+  .ghost:hover{background:rgba(91,140,255,.22)}
+  .icon{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+    width:42px;height:42px;border-radius:12px;font-size:17px;cursor:pointer;transition:.15s}
+  .icon:hover{border-color:var(--accent)}
+
+  /* ---------- hero ---------- */
+  .hero{
+    display:grid;grid-template-columns:1fr 380px;gap:26px;align-items:center;
+    background:linear-gradient(135deg,rgba(35,49,73,.85),rgba(17,26,43,.9));
+    border:1px solid var(--line);border-radius:22px;padding:22px 26px;
+    box-shadow:0 20px 50px -30px #000;
+  }
+  .label{color:var(--dim);font-size:13px;font-weight:600}
+  .worth{font-size:46px;font-weight:800;letter-spacing:-1.2px;line-height:1.15;margin:2px 0 6px}
+  .rankchip{display:inline-block;background:rgba(245,196,81,.14);border:1px solid rgba(245,196,81,.4);
+    color:var(--gold);font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px}
+  .rate{color:var(--green);font-weight:800;font-size:18px;margin-top:10px}
+  .rate span{color:var(--dim);font-weight:600;font-size:13px}
+  .spark{width:100%;height:74px;display:block}
+  .prog{height:8px;border-radius:99px;background:#0a1120;overflow:hidden;margin-top:10px;border:1px solid #1b2740}
+  .prog > span{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--accent));transition:width .3s}
+  .prog-txt{color:var(--dim);font-size:12.5px;margin-top:7px;text-align:left}
+
+  .ticker{margin:12px 0 0;background:rgba(17,26,43,.7);border:1px solid var(--line);border-radius:12px;
+    padding:9px 14px;color:#b9c9e6;font-size:13.5px}
+  .event{margin-top:10px;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600;
+    background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.35);color:#ffc9c9}
+  .event b{color:#fff}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:330px 1fr;gap:18px;margin-top:18px;align-items:start}
+  .side{display:flex;flex-direction:column;gap:14px;position:sticky;top:14px}
+  .card{background:linear-gradient(180deg,var(--panel),#0e1626);border:1px solid var(--line);
+    border-radius:18px;padding:16px}
+  .cardtitle{font-size:13px;color:var(--dim);font-weight:700;margin-bottom:10px;letter-spacing:.2px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .row b{font-size:21px;font-weight:800}
+  .row.dim{color:var(--dim);font-size:13px;margin-top:8px}
+  .row.dim b{font-size:15px;color:#cfe0ff;font-weight:700}
+
+  .jobtop{display:flex;gap:11px;align-items:center;margin-bottom:10px}
+  .jobtop .emoji{font-size:26px}
+  .jobtop .name{font-weight:800;font-size:16px}
+  .jobtop .note{color:var(--dim);font-size:12.5px}
+  .pay{color:var(--dim);font-size:13px;margin-bottom:12px}
+  .pay b{color:var(--green);font-size:16px}
+
+  .btn{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;border-radius:13px;
+    padding:12px;font-weight:800;font-size:15px;cursor:pointer;border:1px solid transparent;transition:.15s;margin-bottom:9px}
+  .btn.main{background:linear-gradient(135deg,#2fbf8f,#35d6a4);color:#04150f;box-shadow:0 12px 26px -16px #35d6a4}
+  .btn.main:hover{filter:brightness(1.08)}
+  .btn.main small{font-weight:700;font-size:12px;opacity:.8}
+  .btn.ghost{background:transparent;border-color:var(--line);color:#cfe0ff;font-size:13.5px;padding:10px}
+  .btn.ghost:hover:not(:disabled){border-color:var(--accent)}
+  .btn:disabled{opacity:.42;cursor:not-allowed}
+  .hint{color:#6f81a3;font-size:12px;line-height:1.65;margin:2px 0 0}
+
+  .ranks{max-height:none}
+  .rk{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;
+    font-size:13px;color:#7d8dab;padding:4px 0}
+  .rk.on{color:var(--txt)}
+  .rk.on .tick{color:var(--green)}
+  .rk .at{color:#5f6f8c;font-size:12px}
+  .rk.on .at{color:#9db2d6}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:10px 20px;
+    border-radius:12px;font-weight:700;font-size:14.5px;cursor:pointer;transition:.15s}
+  .tab:hover{color:var(--txt)}
+  .tab.on{background:linear-gradient(135deg,rgba(91,140,255,.25),rgba(160,107,255,.2));
+    border-color:rgba(91,140,255,.6);color:#fff}
+
+  .assets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .asset{background:linear-gradient(180deg,var(--panel),#0d1524);border:1px solid var(--line);
+    border-radius:16px;padding:13px 14px;transition:.15s}
+  .asset:hover{border-color:#2c3f61}
+  .asset.locked{opacity:.55;filter:grayscale(.35)}
+  .ahead{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center}
+  .aemoji{font-size:24px}
+  .aname{font-weight:800;font-size:14.5px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .units{background:rgba(53,214,164,.16);color:var(--green);font-size:11px;font-weight:700;
+    padding:2px 7px;border-radius:99px}
+  .anote{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .aprice{text-align:left}
+  .aprice span{display:block;font-weight:800;font-size:14px}
+  .aprice small{font-size:11.5px;font-weight:700}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .amid{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:11.5px;
+    margin:9px 0 8px;border-top:1px dashed #1e2b42;padding-top:8px}
+  .abtns{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+  .mini{border-radius:9px;padding:7px 4px;font-size:11.5px;font-weight:700;cursor:pointer;
+    border:1px solid var(--line);background:#0f1829;color:#cfe0ff;transition:.12s}
+  .mini.buy{background:rgba(53,214,164,.12);border-color:rgba(53,214,164,.4);color:#8bf0cd}
+  .mini.sell{background:rgba(255,107,107,.10);border-color:rgba(255,107,107,.32);color:#ffb3b3}
+  .mini:hover:not(:disabled){filter:brightness(1.2)}
+  .mini:disabled{opacity:.35;cursor:not-allowed}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .stat span{color:var(--dim);font-size:12px;display:block}
+  .stat b{font-size:20px;font-weight:800;display:block;margin-top:4px}
+
+  .foot{color:#5c6b87;font-size:12px;line-height:1.8;margin-top:22px;text-align:center}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#12203a;
+    border:1px solid #2b4a7a;color:#dbe7ff;padding:11px 20px;border-radius:12px;font-size:13.5px;
+    font-weight:700;box-shadow:0 18px 40px -18px #000;z-index:50;max-width:90vw;text-align:center}
+  .pop{position:fixed;pointer-events:none;color:var(--green);font-weight:800;font-size:18px;z-index:60;
+    animation:pop 1s ease-out forwards;text-shadow:0 2px 10px #000}
+  @keyframes pop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-64px)}}
+
+  .modal{position:fixed;inset:0;background:rgba(4,8,16,.72);display:flex;align-items:center;
+    justify-content:center;z-index:80;padding:20px}
+  .modal .box{background:linear-gradient(180deg,#152039,#0e1626);border:1px solid #2a3d5e;
+    border-radius:20px;padding:26px;max-width:420px;text-align:center;box-shadow:0 30px 70px -30px #000}
+  .modal h2{margin:8px 0 8px;font-size:20px}
+  .modal p{margin:0 0 18px;color:#b9c9e6;font-size:14px}
+  .modal .big{font-size:34px}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .side{position:static;flex-direction:row;flex-wrap:wrap}
+    .side .card{flex:1 1 260px}
+    .assets{grid-template-columns:1fr}
+    .worth{font-size:36px}
+    .stats{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/* ============================ بيانات اللعبة ============================ */
+var ASSETS = [
+  {id:'bond',name:'شهادة ادخار',emoji:'🏦',price:100,rate:0.0008,drift:0,vol:0.0002,unlock:0,unit:'شهادة',note:'أأمن حاجة، فايدة ثابتة'},
+  {id:'usd',name:'دولار',emoji:'💵',price:52,rate:0,drift:0.000005,vol:0.0009,unlock:0,unit:'دولار',note:'بيتحرك شوية على طول'},
+  {id:'gold',name:'ذهب',emoji:'🥇',price:620,rate:0,drift:0.000022,vol:0.0035,unlock:400,unit:'جرام',note:'بيغلى مع الوقت'},
+  {id:'egx',name:'أسهم مصر',emoji:'📊',price:900,rate:0.0007,drift:0.00003,vol:0.006,unlock:3000,unit:'سهم',note:'توزيعات + حركة سعر'},
+  {id:'sp500',name:'صندوق S&P 500',emoji:'🇺🇸',price:7000,rate:0.0009,drift:0.00003,vol:0.004,unlock:40000,unit:'وحدة',note:'السوق الأمريكي كله في وحدة'},
+  {id:'rent',name:'عقار إيجار',emoji:'🏢',price:120000,rate:0.0011,drift:0.00002,vol:0.002,unlock:300000,unit:'عقار',note:'إيجار + قيمة العقار بتزيد'},
+  {id:'startup',name:'شركة ناشئة',emoji:'🚀',price:500000,rate:0.0018,drift:0.00006,vol:0.02,unlock:2500000,unit:'حصة',note:'مكسب كبير أو خسارة كبيرة'},
+  {id:'nasdaq',name:'أسهم ناسداك',emoji:'💻',price:2500000,rate:0.0014,drift:0.00005,vol:0.012,unlock:12000000,unit:'سهم',note:'تكنولوجيا، حركة عالية'},
+  {id:'acq',name:'استحواذ على شركة',emoji:'🏭',price:30000000,rate:0.0016,drift:0.00003,vol:0.008,unlock:120000000,unit:'صفقة',note:'بتشتري شركة كاملة'},
+  {id:'pe',name:'محفظة استثمار خاص',emoji:'🌍',price:500000000,rate:0.002,drift:0.00004,vol:0.01,unlock:1200000000,unit:'حصة',note:'اللي بيلعب في الدور ده قليلين'}
+];
+var RANKS = [
+  {at:0,name:'عامل بسيط'},{at:1e3,name:'موظف'},{at:1e4,name:'مستثمر صاعد'},
+  {at:1e5,name:'صاحب مشروع'},{at:1e6,name:'مليونير'},{at:1e7,name:'نجم بورصة'},
+  {at:1e8,name:'قطب مالي'},{at:1e9,name:'ملياردير'},{at:1e10,name:'من أغنى ١٠٠ في العالم'},
+  {at:1e11,name:'أغنى رجل في العالم'}
+];
+var JOBS = [
+  {name:'يومية في ورشة',pay:3,cost:0,note:'بتشتغل باليوم'},
+  {name:'موظف في مكتب',pay:20,cost:150,note:'مرتب ثابت في الآخر'},
+  {name:'سائق توصيل',pay:140,cost:2500,note:'بتلف المحافظات'},
+  {name:'فريلانسر تصميم',pay:900,cost:40000,note:'شغل من البيت بالدولار'},
+  {name:'مدير مشروع',pay:6000,cost:500000,note:'فريق شغل تحت إيدك'},
+  {name:'مدير تنفيذي',pay:40000,cost:5000000,note:'قرارات بملايين'},
+  {name:'شريك في شركة كبيرة',pay:300000,cost:60000000,note:'أسمك على ورق الشركة'}
+];
+var EVENTS = [
+  {kind:'hike',name:'رفع الفايدة',note:'الشهادات أحسن، الأسهم بتنزل',jump:{bond:1.05,egx:0.92,nasdaq:0.93,sp500:0.94},dur:60},
+  {kind:'bubble',name:'فقاعة تكنولوجيا',note:'ناسداك والشركات الناشئة طايرين',jump:{nasdaq:1.22,startup:1.3},dur:50},
+  {kind:'crash',name:'انهيار في السوق',note:'كل حاجة نزلت، ده وقت الشراء',jump:{egx:0.82,nasdaq:0.8,sp500:0.85,startup:0.7,acq:0.88},dur:45},
+  {kind:'gold',name:'الذهب طار',note:'الدهب في السما',jump:{gold:1.18},dur:40},
+  {kind:'boom',name:'طفرة اقتصادية',note:'كل الأصول بتطلع',jump:{egx:1.12,sp500:1.1,nasdaq:1.12,rent:1.08,acq:1.1},dur:45}
+];
+var NEWS = [
+  'البنك المركزي: الفايدة زي ما هي',
+  'الدهب سجل رقم جديد',
+  'الدولار استقر النهاردة',
+  'مستثمر أجنبي دخل السوق',
+  'شركة تكنولوجيا كبرى بتشتري منافسها',
+  'البورصة قفلت على ارتفاع',
+  'تقرير: المصريين بيستثمروا أكتر من أي وقت'
+];
+
+/* ============================ أدوات ============================ */
+function fmt(n){
+  if(!isFinite(n)) return '∞';
+  var a=Math.abs(n);
+  if(a<1000) return Math.floor(n).toString();
+  if(a<1e6) return (n/1e3).toFixed(a<1e4?2:(a<1e5?1:0))+' ألف';
+  if(a<1e9) return (n/1e6).toFixed(2)+' مليون';
+  if(a<1e12) return (n/1e9).toFixed(2)+' مليار';
+  return (n/1e12).toFixed(2)+' تريليون';
+}
+function money(n){ return '$'+fmt(n); }
+function moneyRate(n){
+  if(!isFinite(n)) return '∞';
+  if(n>0&&n<10) return '$'+n.toFixed(2);
+  return '$'+fmt(n);
+}
+function rankOf(nw){
+  var r=RANKS[0], i=0;
+  for(var k=0;k<RANKS.length;k++){ if(nw>=RANKS[k].at){ r=RANKS[k]; i=k; } }
+  return {rank:r,index:i,next:RANKS[i+1]||null};
+}
+
+/* ============================ الحالة ============================ */
+var LS_KEY='zero-billion.v1';
+function fresh(){
+  return {
+    v:1, cash:0, holdings:ASSETS.map(function(){return 0;}), prices:ASSETS.map(function(a){return a.price;}),
+    job:0, stars:0, taps:0, earned:0, best:0, peak:0,
+    nwHistory:[0,0,0,0,0,0], event:null, nextEventAt:Date.now()+60000,
+    lastSeen:Date.now(), sound:true
+  };
+}
+var S=fresh(), tab='invest', toast=null, toastUntil=0, offlineGain=null, newsIdx=0, audioCtx=null;
+
+function salaryOf(s){ return JOBS[s.job].pay*(1+s.stars*0.1); }
+function assetIncomeOf(s){
+  var sum=0;
+  for(var i=0;i<ASSETS.length;i++){ sum+=(s.holdings[i]||0)*s.prices[i]*ASSETS[i].rate; }
+  return sum*(1+s.stars*0.1);
+}
+function netWorthOf(s){
+  var sum=s.cash;
+  for(var i=0;i<ASSETS.length;i++){ sum+=(s.holdings[i]||0)*s.prices[i]; }
+  return sum;
+}
+function activeEvent(s){
+  if(s.event && s.event.until>Date.now()){
+    for(var i=0;i<EVENTS.length;i++){ if(EVENTS[i].kind===s.event.kind) return EVENTS[i]; }
+  }
+  return null;
+}
+
+function save(){
+  try{ S.lastSeen=Date.now(); localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
+}
+function hydrate(){
+  var raw=null;
+  try{ raw=localStorage.getItem(LS_KEY); }catch(e){ return; }
+  if(!raw) return;
+  var local;
+  try{ local=JSON.parse(raw); }catch(e){ return; }
+  if(!local||local.v!==1) return;
+  var merged=fresh();
+  for(var k in local){ if(Object.prototype.hasOwnProperty.call(local,k)) merged[k]=local[k]; }
+  if(!merged.prices||merged.prices.length!==ASSETS.length) merged.prices=ASSETS.map(function(a){return a.price;});
+  if(!merged.holdings||merged.holdings.length!==ASSETS.length) merged.holdings=ASSETS.map(function(){return 0;});
+  var now=Date.now();
+  var away=Math.max(0,Math.min(6*3600,(now-(local.lastSeen||now))/1000));
+  var gain=(salaryOf(merged)+assetIncomeOf(merged))*away*0.6;
+  if(gain>1){ merged.cash+=gain; merged.earned+=gain; offlineGain=gain; }
+  merged.lastSeen=now;
+  merged.event=null;
+  S=merged;
+}
+
+/* ============================ الصوت ============================ */
+function beep(freq){
+  if(!S.sound) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.frequency.value=freq||480; o.type='sine'; g.gain.value=0.05;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+0.07);
+  }catch(e){}
+}
+function showToast(msg){ toast=msg; toastUntil=Date.now()+3600; }
+
+/* ============================ الرسم ============================ */
+function chartPoints(){
+  var h=S.nwHistory.length>1?S.nwHistory:[0,1];
+  var min=Math.min.apply(null,h), max=Math.max.apply(null,h), span=max-min;
+  var flat=!(span>1e-9);
+  var out=[];
+  for(var i=0;i<h.length;i++){
+    var y=flat?20:(30-((h[i]-min)/span)*26);
+    out.push(((i/Math.max(1,h.length-1))*100).toFixed(2)+','+y.toFixed(2));
+  }
+  return out.join(' ');
+}
+
+function render(){
+  var app=document.getElementById('app');
+  var now=Date.now();
+  var nw=netWorthOf(S), salary=salaryOf(S), income=salary+assetIncomeOf(S);
+  var rr=rankOf(nw), rank=rr.rank, next=rr.next, index=rr.index;
+  var ev=activeEvent(S);
+  var portfolio=nw-S.cash;
+  var progress=next?Math.min(1,(nw-rank.at)/(next.at-rank.at)):1;
+  var nextJob=JOBS[S.job+1];
+  var canSave=true;
+
+  var html='';
+
+  html+='<div class="top">'
+    +'<div><div class="logo">من صفر للمليار</div><div class="sub">لعبة استثمار — العب على الكمبيوتر</div></div>'
+    +'<div class="top-actions">'
+    +'<a class="ghost" href="train.html">🚂 قطار مصغر</a>'
+    +'<button class="icon" data-act="sound" title="الصوت">'+(S.sound?'🔊':'🔇')+'</button>'
+    +'</div></div>';
+
+  html+='<section class="hero">'
+    +'<div class="hero-left">'
+    +'<div class="label">صافي ثروتك</div>'
+    +'<div class="worth">'+money(nw)+'</div>'
+    +'<span class="rankchip">'+rank.name+'</span>'
+    +'<div class="rate">+'+moneyRate(income)+' <span>/ ثانية</span></div>'
+    +'</div>'
+    +'<div class="hero-right">'
+    +'<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="'+chartPoints()+'" fill="none" stroke="#35d6a4" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>'
+    +'<div class="prog"><span style="width:'+(progress*100)+'%"></span></div>'
+    +'<div class="prog-txt">'+(next?('بعد '+money(Math.max(0,next.at-nw))+' تبقى '+next.name):'وصلت للقمة: أغنى رجل في العالم')+'</div>'
+    +'</div></section>';
+
+  html+='<div class="ticker">📈 '+NEWS[newsIdx]+'</div>';
+  if(ev){
+    var left=Math.max(0,Math.ceil((S.event.until-now)/1000));
+    html+='<div class="event"><b>'+ev.name+'</b> · '+left+' ث — '+ev.note+'</div>';
+  }
+
+  html+='<div class="grid">';
+
+  /* ---- side ---- */
+  html+='<aside class="side">';
+  html+='<div class="card"><div class="cardtitle">الفلوس</div>'
+    +'<div class="row"><span>السيولة (كاش)</span><b>'+money(S.cash)+'</b></div>'
+    +'<div class="row dim"><span>استثماراتك</span><b>'+money(portfolio)+'</b></div>'
+    +'<div class="row dim"><span>دخل الأصول</span><b>'+moneyRate(assetIncomeOf(S))+' / ث</b></div>'
+    +'</div>';
+
+  html+='<div class="card">'
+    +'<div class="jobtop"><span class="emoji">💼</span><div><div class="name">'+JOBS[S.job].name+'</div>'
+    +'<div class="note">'+JOBS[S.job].note+'</div></div></div>'
+    +'<div class="pay">مرتبك <b>'+moneyRate(salary)+'</b> في الثانية</div>'
+    +'<button class="btn main" data-act="work">اشتغل شيفت إضافي<small>+'+money(salary*10)+'</small></button>'
+    +(nextJob?('<button class="btn ghost" data-act="promote" '+(S.cash<nextJob.cost?'disabled':'')+'>اترقّى لـ '+nextJob.name+' · '+money(nextJob.cost)+'</button>'):'')
+    +'<p class="hint">دوس مسافة (Space) تشتغل شيفت برضو. الشغل هو اللي بيجيب أول فلوس.</p>'
+    +'</div>';
+
+  html+='<div class="card"><div class="cardtitle">المراتب</div>';
+  for(var i2=0;i2<RANKS.length;i2++){
+    html+='<div class="rk '+(i2<=index?'on':'')+'"><span class="tick">'+(i2<=index?'✓':'·')+'</span>'
+      +'<span>'+RANKS[i2].name+'</span><span class="at">'+money(RANKS[i2].at)+'</span></div>';
+  }
+  html+='</div>';
+  html+='</aside>';
+
+  /* ---- main ---- */
+  html+='<main>';
+  html+='<div class="tabs">'
+    +'<button class="tab '+(tab==='invest'?'on':'')+'" data-act="tab" data-tab="invest">استثمار</button>'
+    +'<button class="tab '+(tab==='me'?'on':'')+'" data-act="tab" data-tab="me">حسابي</button>'
+    +'</div>';
+
+  if(tab==='invest'){
+    html+='<div class="assets">';
+    for(var i=0;i<ASSETS.length;i++){
+      var a=ASSETS[i], units=S.holdings[i]||0, price=S.prices[i], value=units*price;
+      var locked=nw<a.unlock, change=((price-a.price)/a.price)*100;
+      html+='<div class="asset '+(locked?'locked':'')+'">'
+        +'<div class="ahead"><span class="aemoji">'+a.emoji+'</span>'
+        +'<div><div class="aname">'+a.name+(units>0?('<b class="units">'+units+' '+a.unit+'</b>'):'')+'</div>'
+        +'<div class="anote">'+(locked?('تفتح عند '+money(a.unlock)):a.note)+'</div></div>'
+        +'<div class="aprice"><span>'+money(price)+'</span><small class="'+(change>=0?'up':'down')+'">'
+        +(change>=0?'▲':'▼')+' '+Math.abs(change).toFixed(1)+'%</small></div></div>';
+      if(!locked){
+        html+='<div class="amid"><span>حصتك: '+units+' '+a.unit+' = '+money(value)+'</span>'
+          +'<span>'+(a.rate>0?('دخل '+moneyRate(value*a.rate)+'/ث'):'مكسب من السعر بس')+'</span></div>'
+          +'<div class="abtns">'
+          +'<button class="mini buy" data-act="buy" data-i="'+i+'" data-all="0" '+(S.cash<price?'disabled':'')+'>اشتري ١</button>'
+          +'<button class="mini buy" data-act="buy" data-i="'+i+'" data-all="1" '+(S.cash<price?'disabled':'')+'>بالكاش</button>'
+          +'<button class="mini sell" data-act="sell" data-i="'+i+'" data-all="0" '+(units<1?'disabled':'')+'>بيع ١</button>'
+          +'<button class="mini sell" data-act="sell" data-i="'+i+'" data-all="1" '+(units<1?'disabled':'')+'>بيع الكل</button>'
+          +'</div>';
+      }
+      html+='</div>';
+    }
+    html+='</div>';
+    html+='<p class="hint" style="margin-top:12px">الأصل اللي بيدّي دخل بيكسب كل ثانية. الأصل اللي ملهوش دخل بتكسب من فرق السعر. الأخبار والأحداث بتحرك السوق، وده وقت الشرا أو البيع.</p>';
+  } else {
+    html+='<div class="stats">'
+      +'<div class="stat"><span>صافي الثروة</span><b>'+money(nw)+'</b></div>'
+      +'<div class="stat"><span>أعلى ثروة وصلتها</span><b>'+money(S.peak)+'</b></div>'
+      +'<div class="stat"><span>إجمالي اللي كسبته</span><b>'+money(S.earned)+'</b></div>'
+      +'<div class="stat"><span>أسهم المؤسس</span><b>'+S.stars+'</b></div>'
+      +'<div class="stat"><span>شيفتات اشتغلتها</span><b>'+S.taps+'</b></div>'
+      +'<div class="stat"><span>المركز</span><b>'+rank.name+'</b></div>'
+      +'</div>'
+      +'<button class="btn main" data-act="ipo" '+(nw<1e9?'disabled':'')+'>اكتتاب عام (IPO) — ابدأ من جديد بأسهم مؤسس</button>'
+      +'<p class="hint">لما تعمل اكتتاب، بتبيع كل حاجة وتبدأ من الصفر، وتاخد أسهم مؤسس. كل سهم بيدّي +١٠٪ على كل دخل عندك على طول. بيفتح عند '+money(1e9)+'.</p>'
+      +'<button class="btn ghost" style="margin-top:16px;max-width:220px" data-act="reset">امسح التقدم وابدأ من الأول</button>';
+  }
+  html+='</main></div>';
+
+  html+='<div class="foot">لعبة ترفيهية بس، الفلوس هنا وهمية ومش بتتحول لحاجة حقيقية.<br>'
+    +(canSave?'تقدمك بيتحفظ على جهازك.':'⚠️ الحفظ مش متاح في الفتحة دي، لو قفلت الصفحة التقدم هيضيع.')
+    +'</div>';
+
+  if(toast && now<toastUntil) html+='<div class="toast">'+toast+'</div>';
+  if(offlineGain!==null){
+    html+='<div class="modal"><div class="box"><div class="big">⏳</div><h2>فلوسك اشتغلت وانت مش موجود</h2>'
+      +'<p>كسبت <b>'+money(offlineGain)+'</b> وانت بره اللعبة.</p>'
+      +'<button class="btn main" data-act="close-offline">تمام</button></div></div>';
+  }
+
+  app.innerHTML=html;
+}
+
+/* ============================ الأفعال ============================ */
+function work(ev){
+  var gain=salaryOf(S)*10;
+  S.cash+=gain; S.earned+=gain; S.taps+=1;
+  beep(520);
+  if(ev&&ev.clientX){
+    var p=document.createElement('div');
+    p.className='pop'; p.textContent='+'+money(gain);
+    p.style.left=ev.clientX+'px'; p.style.top=(ev.clientY-14)+'px';
+    document.body.appendChild(p);
+    setTimeout(function(){ p.remove(); },1000);
+  }
+  render();
+}
+function promote(){
+  var job=JOBS[S.job+1];
+  if(!job||S.cash<job.cost) return;
+  S.cash-=job.cost; S.job+=1;
+  showToast('ترقية: '+job.name);
+  beep(660); render();
+}
+function buy(i,all){
+  var price=S.prices[i];
+  var count=all?Math.floor(S.cash/price):1;
+  if(count<1||count*price>S.cash) return;
+  S.cash-=count*price; S.holdings[i]=(S.holdings[i]||0)+count;
+  beep(620); render();
+}
+function sell(i,all){
+  var have=S.holdings[i]||0;
+  var count=all?have:Math.min(1,have);
+  if(count<1) return;
+  S.holdings[i]=have-count; S.cash+=count*S.prices[i];
+  beep(400); render();
+}
+function ipo(){
+  var nw=netWorthOf(S);
+  if(nw<1e9) return;
+  var stars=Math.max(1,Math.floor(Math.sqrt(nw/1e9)));
+  var n=fresh();
+  n.stars=S.stars+stars; n.sound=S.sound; n.earned=S.earned; n.taps=S.taps; n.peak=S.peak;
+  S=n;
+  showToast('اكتتاب عام! خدت '+stars+' سهم مؤسس');
+  beep(780); save(); render();
+}
+function reset(){
+  if(!confirm('هتمسح كل تقدمك وتبدأ من الأول. متأكد؟')) return;
+  var sound=S.sound; S=fresh(); S.sound=sound; save(); render();
+}
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');
+  if(!el) return;
+  var act=el.getAttribute('data-act');
+  if(act==='sound'){ S.sound=!S.sound; render(); return; }
+  if(act==='tab'){ tab=el.getAttribute('data-tab'); render(); return; }
+  if(act==='work'){ work(e); return; }
+  if(act==='promote'){ promote(); return; }
+  if(act==='buy'){ buy(parseInt(el.getAttribute('data-i'),10), el.getAttribute('data-all')==='1'); return; }
+  if(act==='sell'){ sell(parseInt(el.getAttribute('data-i'),10), el.getAttribute('data-all')==='1'); return; }
+  if(act==='ipo'){ ipo(); return; }
+  if(act==='reset'){ reset(); return; }
+  if(act==='close-offline'){ offlineGain=null; render(); return; }
+});
+
+document.addEventListener('keydown',function(e){
+  if(e.code==='Space'||e.key===' '){
+    e.preventDefault();
+    if(offlineGain!==null) return;
+    work(null);
+  }
+});
+
+/* ============================ الحلقة ============================ */
+var lastTick=Date.now();
+setInterval(function(){
+  var now=Date.now();
+  var dt=Math.min(1,(now-lastTick)/1000);
+  lastTick=now;
+
+  for(var i=0;i<ASSETS.length;i++){
+    var a=ASSETS[i];
+    var shock=(Math.random()-0.5)*a.vol*2*Math.sqrt(dt);
+    S.prices[i]=Math.max(a.price*0.15, S.prices[i]*(1+a.drift*dt+shock));
+  }
+  if(S.event&&S.event.until<=now) S.event=null;
+  if(!S.event&&now>S.nextEventAt){
+    var ev=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+    S.event={kind:ev.kind,until:now+ev.dur*1000};
+    S.nextEventAt=now+ev.dur*1000+70000+Math.random()*50000;
+    for(var j=0;j<ASSETS.length;j++){
+      var f=ev.jump[ASSETS[j].id];
+      if(f) S.prices[j]=S.prices[j]*f;
+    }
+    showToast(ev.name+' — '+ev.note);
+    beep(300);
+  }
+  var inc=salaryOf(S)+assetIncomeOf(S);
+  S.cash+=inc*dt; S.earned+=inc*dt;
+  var nw=netWorthOf(S);
+  if(nw>S.peak) S.peak=nw;
+  if(Math.random()<0.2){ S.nwHistory=S.nwHistory.concat([nw]).slice(-40); }
+
+  render();
+},250);
+
+setInterval(function(){ newsIdx=(newsIdx+1)%NEWS.length; },9000);
+setInterval(save,5000);
+document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); });
+window.addEventListener('beforeunload',save);
+
+hydrate();
+render();
+</script>
+</body>
+</html>
