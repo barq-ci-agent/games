@@ -143,7 +143,7 @@ var COLORS=[0xd94b4b,0x4b9bd9,0xc98a2e,0x8e5cd9,0x2fa87a,0xd94b8f];
 var scene,camera,renderer;
 var bots=[], botMeshes=[], wallMeshes=[];
 var tracers=[], puffs=[], sparks=[];
-var featured=null, camAngle=0, camPos=new THREE.Vector3(0,10,40), camHold=0;
+var featured=null, camAngle=0, camPos=new THREE.Vector3(0,10,40), camHold=0, camSnap=false;
 var timeScale=1, slowUntil=0;
 var matchOver=false, matchEndAt=0, roundStart=0;
 
@@ -174,7 +174,12 @@ function gridTexture(){
 
 function buildWorld(){
   scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x080d18);
+  var sc=document.createElement('canvas'); sc.width=8; sc.height=256;
+  var sg=sc.getContext('2d');
+  var grd=sg.createLinearGradient(0,0,0,256);
+  grd.addColorStop(0,'#04070e'); grd.addColorStop(0.55,'#0d1a33'); grd.addColorStop(1,'#2c4d80');
+  sg.fillStyle=grd; sg.fillRect(0,0,8,256);
+  scene.background=new THREE.CanvasTexture(sc);
   scene.fog=new THREE.Fog(0x080d18,42,115);
 
   scene.add(new THREE.HemisphereLight(0xaecbff,0x101828,1.45));
@@ -472,7 +477,7 @@ function chooseFeatured(){
     sc+=Math.random()*1.5;
     if(sc>bestScore){ bestScore=sc; cand=b; }
   }
-  if(cand&&cand!==featured){ featured=cand; }
+  if(cand&&cand!==featured){ featured=cand; camSnap=true; }
 }
 
 function updateCamera(dt){
@@ -491,8 +496,8 @@ function updateCamera(dt){
       desired.set(p.x+Math.cos(a)*5,h+2,p.z+Math.sin(a)*5);
     }
   }
-  var lerp=1-Math.pow(0.0015,dt);
-  camPos.lerp(desired,lerp);
+  if(camSnap||camPos.distanceTo(desired)>26){ camPos.copy(desired); camSnap=false; }
+  else { camPos.lerp(desired,1-Math.pow(0.0002,dt)); }
   camera.position.copy(camPos);
   camera.lookAt(p.x,1.25,p.z);
 }
