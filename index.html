@@ -290,6 +290,12 @@ function hydrate(){
   if(gain>1){ merged.cash+=gain; merged.earned+=gain; offlineGain=gain; }
   merged.lastSeen=now;
   merged.event=null;
+  var anyHist=false;
+  for(var q=0;q<merged.nwHistory.length;q++){ if(merged.nwHistory[q]>0){ anyHist=true; break; } }
+  if(!anyHist){
+    var lvl=netWorthOf(merged);
+    merged.nwHistory=[lvl,lvl,lvl,lvl,lvl,lvl];
+  }
   S=merged;
 }
 
@@ -347,6 +353,7 @@ function render(){
     +'<div class="rate">+'+moneyRate(income)+' <span>/ ثانية</span></div>'
     +'</div>'
     +'<div class="hero-right">'
+    +'<div class="label" style="margin-bottom:2px">المنحنى · آخر دقيقة</div>'
     +'<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="'+chartPoints()+'" fill="none" stroke="#35d6a4" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>'
     +'<div class="prog"><span style="width:'+(progress*100)+'%"></span></div>'
     +'<div class="prog-txt">'+(next?('بعد '+money(Math.max(0,next.at-nw))+' تبقى '+next.name):'وصلت للقمة: أغنى رجل في العالم')+'</div>'
