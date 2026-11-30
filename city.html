@@ -111,7 +111,7 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -140,6 +140,7 @@ let featured=null, camAngle=0, camPos=new THREE.Vector3(0,12,60), camHold=0, cam
 let timeScale=1, slowUntil=0;
 let roundEndsAt=0, matchOver=false, matchEndAt=0;
 let MODEL=null, MODEL_H=1.8, CLIPS=[];
+let sunLight=null, carMeshes=[], QTIER=0, fpsFrames=0, fpsAcc=0;
 
 const $=id=>document.getElementById(id);
 const boardRows=$('boardRows'), feedEl=$('feed'), featName=$('featName'),
@@ -194,11 +195,11 @@ function addBox(x,z,w,d,h,mat,solidToo,noCam){
 function buildCity(){
   /* أرضية أسفلت */
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(CITY*2,CITY*2),
-    new THREE.MeshStandardMaterial({map:asphaltTexture(),roughness:.95,metalness:.05}));
+    new THREE.MeshLambertMaterial({map:asphaltTexture()}));
   floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
 
   /* أرصفة لكل بلوك */
-  const walkMat=new THREE.MeshStandardMaterial({color:0x4a5568,roughness:.9});
+  const walkMat=new THREE.MeshLambertMaterial({color:0x4a5568});
   for(const bx of [-17,17]){
     for(const bz of [-17,17]){
       addBox(bx,bz,16,16,0.28,walkMat,false);
@@ -211,54 +212,46 @@ function buildCity(){
   for(const bx of [-17,17]){
     for(const bz of [-17,17]){
       const cx=bx, cz=bz;
-      const n=1+Math.floor(R()*2);
+      const n=1;                                  /* مبنى واحد لكل بلوك = أخف */
       for(let i=0;i<n;i++){
-        const w=5+R()*4.5, d=5+R()*4.5;
+        const w=8+R()*3, d=8+R()*3;
         const ox=(R()-0.5)*(14-w), oz=(R()-0.5)*(14-d);
-        const h=7+R()*18;
+        const h=7+R()*12;
         const tex=windowTexture(bases[Math.floor(R()*bases.length)]);
         tex.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/4)));
-        const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.75,metalness:.15});
+        const mat=new THREE.MeshLambertMaterial({map:tex});
         addBox(cx+ox,cz+oz,w,d,h,mat,true);
       }
     }
   }
 
+  /* بلوكات قصيرة (مخازن) = شكل مدينة من غير تكلفة */
+  for(const bx of [-17,17]){
+    for(const bz of [-17,17]){
+      const tex2=windowTexture('#2a3247');
+      tex2.repeat.set(2,1);
+      const mm=new THREE.MeshLambertMaterial({map:tex2});
+      addBox(bx+(bx>0?5:-5),bz+(bz>0?5:-5),5,5,3.2+((bx+bz)%3),mm,true);
+    }
+  }
+
   /* حواجز على الحدود */
-  const wallMat=new THREE.MeshStandardMaterial({color:0x1a2233,roughness:.9});
+  const wallMat=new THREE.MeshLambertMaterial({color:0x1a2233});
   addBox(0,-CITY,CITY*2,2,9,wallMat);
   addBox(0,CITY,CITY*2,2,9,wallMat);
   addBox(-CITY,0,2,CITY*2,9,wallMat);
   addBox(CITY,0,2,CITY*2,9,wallMat);
-
-  /* عربيات على الشوارع */
-  const carColors=[0xc0392b,0x2980b9,0xf1c40f,0xecf0f1,0x27ae60,0x8e44ad];
-  for(let i=0;i<6;i++){
-    const onX=R()<0.5;
-    const line=LINES[Math.floor(R()*4)];
-    const along=(R()-0.5)*56;
-    const x=onX?line:along, z=onX?along:line;
-    const mat=new THREE.MeshStandardMaterial({color:carColors[i%carColors.length],roughness:.5,metalness:.35});
-    const body=addBox(x,z,onX?2.2:4.4,onX?4.4:2.2,1.1,mat,true,true);
-    camBlockers.push(body);
-    body.position.y=0.85;
-    const top=new THREE.Mesh(new THREE.BoxGeometry(onX?1.9:2.4,0.8,onX?2.4:1.9),
-      new THREE.MeshStandardMaterial({color:0x141a26,roughness:.4,metalness:.4}));
-    top.position.set(x,1.75,z); top.castShadow=true; scene.add(top);
-  }
 
   /* أعمدة نور */
   const poleMat=new THREE.MeshStandardMaterial({color:0x232c3d,roughness:.8});
   for(const x of LINES){
     for(const z of LINES){
       const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,6,8),poleMat);
-      pole.position.set(x+2.4,3,z+2.4); pole.castShadow=true; scene.add(pole);
+      pole.position.set(x+2.4,3,z+2.4); scene.add(pole);
       camBlockers.push(pole);
       const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.28,10,10),
         new THREE.MeshBasicMaterial({color:0xffe0a8}));
       lamp.position.set(x+2.4,6.1,z+2.4); scene.add(lamp);
-      const pl=new THREE.PointLight(0xffd9a0,0.45,26);
-      pl.position.set(x+2.4,5.6,z+2.4); scene.add(pl);
       solid.push({x:x+2.4,z:z+2.4,w:0.6,d:0.6});
     }
   }
@@ -286,17 +279,17 @@ function buildScene(){
 
   scene.add(new THREE.HemisphereLight(0x9fc0ff,0x0d1220,1.15));
   const dir=new THREE.DirectionalLight(0xfff0d0,1.15);
-  dir.position.set(40,60,25); dir.castShadow=true;
-  dir.shadow.mapSize.set(2048,2048);
-  dir.shadow.camera.left=-70; dir.shadow.camera.right=70;
-  dir.shadow.camera.top=70; dir.shadow.camera.bottom=-70;
-  dir.shadow.camera.near=1; dir.shadow.camera.far=200;
+  dir.position.set(40,60,25); dir.castShadow=true; sunLight=dir;
+  dir.shadow.mapSize.set(1024,1024);
+  dir.shadow.camera.left=-44; dir.shadow.camera.right=44;
+  dir.shadow.camera.top=44; dir.shadow.camera.bottom=-44;
+  dir.shadow.camera.near=1; dir.shadow.camera.far=160;
   dir.shadow.bias=-0.0012;
   scene.add(dir);
-  const fill=new THREE.DirectionalLight(0x88aaff,0.5);
+  const fill=new THREE.DirectionalLight(0x88aaff,0.45);
   fill.position.set(-40,30,-30); scene.add(fill);
 
-  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,320);
+  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,200);
   scene.add(camera);
 }
 
@@ -307,7 +300,7 @@ function makeBot(i){
   const color=COLORS[i%COLORS.length];
   root.traverse(o=>{
     if(o.isMesh){
-      o.castShadow=true; o.receiveShadow=false;
+      o.castShadow=false; o.receiveShadow=false;
       if(o.material&&o.material.name&&o.material.name.indexOf('Visor')>=0) return;
       const m=o.material.clone();
       if(m.color) m.color.setHex(color);
@@ -315,6 +308,11 @@ function makeBot(i){
       o.material=m;
     }
   });
+  /* ظل بسيط تحت المحارب بدل ظل الـskinned mesh (أخف بكتير) */
+  const blob=new THREE.Mesh(new THREE.CircleGeometry(0.55,14),
+    new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.30,depthWrite:false}));
+  blob.rotation.x=-Math.PI/2; blob.position.y=0.03; root.add(blob);
+
   scene.add(root);
 
   const mixer=new THREE.AnimationMixer(root);
@@ -601,6 +599,8 @@ function frame(raw){
   const now=performance.now()/1000;
   if(timeScale<1&&now>slowUntil) timeScale=1;
   const dt=raw*timeScale;
+  fpsFrames++; fpsAcc+=raw;
+  if(fpsAcc>1.6){ const f=fpsFrames/fpsAcc; fpsFrames=0; fpsAcc=0; if(performance.now()>4000) autoQuality(f); }
 
   if(!matchOver){
     for(const b of bots) updateBot(b,dt,now);
@@ -638,11 +638,35 @@ function frame(raw){
 
 /* ================= تشغيل ================= */
 renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=THREE.PCFShadowMap;
 $('game').appendChild(renderer.domElement);
+
+/* ===== جودة تلقائية: لو الـFPS وقع نخفّف المشهد لوحده ===== */
+let lowStreak=0;
+function applyQuality(t){
+  QTIER=t;
+  if(t===0){
+    if(sunLight) sunLight.castShadow=true;
+    renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
+    carMeshes.forEach(m=>m.visible=true);
+  } else if(t===1){
+    if(sunLight) sunLight.castShadow=false;
+    renderer.setPixelRatio(1);
+    carMeshes.forEach(m=>m.visible=true);
+  } else {
+    if(sunLight) sunLight.castShadow=false;
+    renderer.setPixelRatio(0.75);
+    carMeshes.forEach(m=>m.visible=false);
+  }
+  renderer.setSize(innerWidth,innerHeight);
+}
+function autoQuality(fps){
+  if(fps<40){ lowStreak++; } else if(fps>52){ lowStreak=0; }
+  if(lowStreak>=2 && QTIER<2){ lowStreak=0; applyQuality(QTIER+1); }
+}
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;
